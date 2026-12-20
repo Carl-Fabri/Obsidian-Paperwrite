@@ -1,0 +1,10 @@
+{
+	"id": "mi-plugin",
+	"name": "Mi Plugin",
+	"version": "0.1.0",
+	"minAppVersion": "1.4.0",
+	"description": "Plugin base para Obsidian. La descripción definitiva se completará al diseñar sus funciones.",
+	"author": "Carlos Fabricio",
+	"authorUrl": "https://github.com/Carl-Fabri",
+	"isDesktopOnly": false
+}
