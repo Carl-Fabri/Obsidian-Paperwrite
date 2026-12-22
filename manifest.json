@@ -3,7 +3,7 @@
 	"name": "Mi Plugin",
 	"version": "0.1.0",
 	"minAppVersion": "1.4.0",
-	"description": "Plugin base para Obsidian. La descripción definitiva se completará al diseñar sus funciones.",
+	"description": "Crea y edita PDF dentro de tu bóveda, y anótalos a mano con lápiz (pensado para tablets Samsung con S Pen).",
 	"author": "Carlos Fabricio",
 	"authorUrl": "https://github.com/Carl-Fabri",
 	"isDesktopOnly": false
