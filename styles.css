@@ -1,2 +1,134 @@
-/* Estilos de Mi Plugin. Usa variables de Obsidian (p. ej. var(--text-accent))
-   para respetar el tema del usuario. */
+/* Estilos de Mi Plugin. Usan variables de Obsidian para respetar el tema. */
+
+.mp-editor {
+	display: flex;
+	flex-direction: column;
+	padding: 0 !important;
+	overflow: hidden;
+}
+
+/* ── Barra de herramientas ─────────────────────────────────────────────── */
+
+.mp-barra {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+	user-select: none;
+}
+
+.mp-grupo {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.mp-oculto {
+	display: none;
+}
+
+/* Objetivos táctiles de al menos 44 px (constitución, punto 2). */
+.mp-boton {
+	min-width: 44px;
+	min-height: 44px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.mp-boton.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.mp-boton:disabled {
+	opacity: 0.35;
+}
+
+.mp-boton.mp-sin-guardar {
+	color: var(--text-accent);
+}
+
+.mp-color {
+	width: 30px;
+	height: 30px;
+	margin: 7px 3px;
+	padding: 0;
+	border-radius: 50%;
+	border: 2px solid var(--background-modifier-border);
+	background: var(--mp-color) !important;
+	box-shadow: none;
+}
+
+.mp-color.is-active {
+	outline: 3px solid var(--interactive-accent);
+	outline-offset: 2px;
+}
+
+.mp-grosor {
+	width: 110px;
+}
+
+.mp-pagina-num {
+	width: 3.5em;
+	text-align: center;
+}
+
+.mp-texto {
+	min-width: 3em;
+	text-align: center;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+/* ── Documento ─────────────────────────────────────────────────────────── */
+
+.mp-contenedor {
+	position: relative;
+	flex: 1;
+	overflow: auto;
+	background: var(--background-primary-alt);
+	/* El plugin gestiona el desplazamiento y el zoom con los dedos. */
+	touch-action: none;
+	overscroll-behavior: contain;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.mp-lienzo {
+	width: max-content;
+	min-width: 100%;
+	padding: 16px;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 16px;
+}
+
+.mp-pagina {
+	position: relative;
+	flex: none;
+	background: #ffffff;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.mp-pagina canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.mp-canvas-tinta {
+	cursor: crosshair;
+}
+
+.mp-error {
+	padding: 2em;
+	color: var(--text-error);
+}

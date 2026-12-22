@@ -1,0 +1,37 @@
+/** Herramientas disponibles en la barra del editor. */
+export type Herramienta = "boligrafo" | "resaltador" | "borrador";
+
+/** Herramientas que dejan tinta (el borrador no crea trazos). */
+export type HerramientaTinta = Exclude<Herramienta, "borrador">;
+
+/**
+ * Punto de un trazo en coordenadas de usuario del PDF (puntos tipográficos,
+ * origen abajo a la izquierda). Así el trazo no depende del zoom.
+ */
+export interface PuntoTrazo {
+	x: number;
+	y: number;
+	/** Presión del lápiz, de 0 a 1. */
+	p: number;
+}
+
+export interface Trazo {
+	id: number;
+	/** Índice de página, empezando en 0. */
+	pagina: number;
+	herramienta: HerramientaTinta;
+	/** Color en hexadecimal, por ejemplo "#1e1e1e". */
+	color: string;
+	/** Grosor base en puntos PDF. */
+	grosor: number;
+	puntos: PuntoTrazo[];
+}
+
+/** Opacidad del resaltador, en pantalla y en el PDF guardado. */
+export const OPACIDAD_RESALTADOR = 0.35;
+
+/** Grosor real de un segmento según la presión (solo el bolígrafo varía). */
+export function grosorConPresion(trazo: Trazo, presion: number): number {
+	if (trazo.herramienta === "resaltador") return trazo.grosor;
+	return trazo.grosor * (0.35 + 0.65 * presion);
+}
