@@ -1,0 +1,65 @@
+# Spec 004: Editor de PDF con lápiz (S Pen)
+
+- **Estado:** En implementación
+- **Fecha:** 2026-12-20 (actualizada 2026-12-22)
+- **Relacionada con:** 002, 003
+
+## Resumen
+Una interfaz dentro de Obsidian para abrir un PDF, recorrer sus páginas y escribir o dibujar encima con el S Pen de la Samsung Galaxy Tab S FE, sin que la mano apoyada en la pantalla cause trazos ni movimientos. Las anotaciones se guardan dentro del PDF.
+
+## Decisiones del usuario (2026-12-21)
+- Es el primer apartado que se construye.
+- El editor se muestra **solo dentro de una ventana (pestaña) de Obsidian**, como vista propia del plugin.
+- Al apoyar la mano no debe haber ningún conflicto (rechazo de palma).
+- Se puede navegar por las páginas.
+- Se permite usar librerías.
+- (2026-12-22) El editor debe poder cambiar entre tema claro y oscuro.
+
+## Historias de usuario
+- Como usuario, quiero abrir un PDF de mi bóveda en el editor y escribir con el S Pen sin retraso.
+- Como usuario, quiero apoyar la mano en la pantalla mientras escribo sin que se dibuje nada ni se mueva la página.
+- Como usuario, quiero pasar de página fácilmente y saber en qué página estoy.
+- Como usuario, quiero cambiar entre bolígrafo, resaltador y borrador, y elegir color y grosor.
+- Como usuario, quiero deshacer, rehacer y guardar.
+
+## Requisitos funcionales
+- **RF-1:** El editor es una vista propia de Obsidian que se abre en una pestaña. No reemplaza el visor de PDF de Obsidian.
+- **RF-2:** Se abre desde el icono de la barra lateral, la paleta de comandos ("Abrir un PDF en el editor de lápiz", "Editar el PDF actual con lápiz") y el menú contextual de un PDF ("Editar con lápiz").
+- **RF-3:** Solo el lápiz (`pointerType === "pen"`) y el ratón dibujan. El dedo desplaza (un dedo) y hace zoom (dos dedos).
+- **RF-4:** Rechazo de palma: se ignoran los toques mientras el lápiz está apoyado o cerca (hover), durante un tiempo configurable tras usarlo, y los contactos mayores que un tamaño configurable.
+- **RF-5:** El grosor del bolígrafo varía con la presión.
+- **RF-6:** Herramientas: bolígrafo, resaltador y borrador por trazo. El botón lateral del S Pen borra mientras se mantiene pulsado.
+- **RF-7:** Navegación: página anterior/siguiente, campo con el número de página, total de páginas, teclas RePág/AvPág.
+- **RF-8:** Zoom con botones, con dos dedos y "ajustar al ancho".
+- **RF-9:** Deshacer y rehacer.
+- **RF-10:** Guardar dibuja los trazos como vectores dentro de las páginas del PDF y hace antes una copia de seguridad (configurable).
+- **RF-11:** Al cerrar con trazos sin guardar, se pregunta si guardar o descartar.
+- **RF-12:** Opción para dibujar con el dedo (para usar sin lápiz).
+- **RF-13:** Tema claro u oscuro del editor (barra, fondo y páginas). Un botón sol/luna en la barra y un comando lo alternan; en los ajustes se elige Automático (sigue a Obsidian), Claro u Oscuro. El modo oscuro solo cambia cómo se ve: el PDF guardado no cambia.
+
+## Requisitos no funcionales
+- **RNF-1:** Funciona en Obsidian para Android (sin APIs de Node/Electron).
+- **RNF-2:** El trazo sigue al lápiz sin retraso perceptible (se pinta solo el último tramo y se usan eventos agrupados `getCoalescedEvents`).
+- **RNF-3:** Solo se pintan las páginas cercanas a la pantalla; las lejanas liberan memoria.
+- **RNF-4:** Botones de al menos 44 px.
+
+## Criterios de aceptación
+- [ ] Dado un PDF abierto en la tablet, cuando escribo con el S Pen con la palma apoyada, entonces solo aparece el trazo del lápiz y la página no se mueve.
+- [ ] Dado el editor abierto, cuando deslizo un dedo, entonces la página se desplaza; con dos dedos, cambia el zoom.
+- [ ] Dado un PDF de varias páginas, cuando pulso "Página siguiente" o escribo un número, entonces se muestra esa página y el indicador se actualiza.
+- [ ] Dado un PDF anotado, cuando pulso Guardar, entonces el PDF de la bóveda contiene los trazos y se ven en otro lector; existe una copia del original en `copias/`.
+- [ ] Dado un trazo dibujado, cuando pulso Deshacer, desaparece; con Rehacer vuelve.
+- [ ] Dado el editor en tema claro, cuando pulso el botón de la luna, entonces la barra, el fondo y las páginas pasan a oscuro y la preferencia se recuerda al reabrir.
+- [ ] Dado un PDF anotado en tema oscuro, cuando lo guardo, entonces en otro lector se ve con sus colores originales.
+- [ ] Dado el visor de PDF normal de Obsidian, cuando abro un PDF con clic, sigue abriéndose el visor normal.
+
+## Fuera de alcance (en esta versión)
+- Editar trazos ya guardados (quedan fijos dentro del PDF).
+- Añadir, quitar o reordenar páginas (spec 003).
+- Texto, formas y selección de trazos.
+
+## Preguntas abiertas
+- [ ] ¿Guardar también como anotaciones PDF editables (Ink) para poder borrarlas después?
+- [ ] ¿Autoguardado (por tiempo o al cambiar de página)?
+- [ ] ¿Relación con Samsung Notes (importar sus PDF exportados)?
+- [ ] ¿Barra de herramientas arriba, abajo o flotante en la tablet?
