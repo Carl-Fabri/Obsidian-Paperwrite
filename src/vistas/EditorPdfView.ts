@@ -1,9 +1,9 @@
 import { FileView, Notice, Scope, TFile, WorkspaceLeaf } from "obsidian";
 import type MiPlugin from "../main";
-import { dibujarSegmento, dibujarTrazo, trazosTocados } from "../ink/dibujo";
+import { borrarDeTrazo, dibujarSegmento, dibujarTrazo } from "../ink/dibujo";
 import { EnrutadorEntrada } from "../ink/entrada";
 import { HistorialTrazos } from "../ink/historial";
-import { Herramienta, HerramientaTinta, LIMITES_GROSOR, PuntoTrazo, Trazo } from "../ink/tipos";
+import { Herramienta, HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, PuntoTrazo, Trazo } from "../ink/tipos";
 import { incrustarTrazos } from "../pdf/guardar";
 import { abrirPdf, DocumentoPdf } from "../pdf/pdfjs";
 import { BarraHerramientas } from "./barra";
@@ -12,8 +12,6 @@ import { GestorPaginas, limitar, Pagina, SEPARACION_PAGINAS } from "./paginas";
 
 export const VISTA_EDITOR_PDF = "mi-plugin-editor-pdf";
 
-/** Radio del borrador en píxeles de pantalla. */
-const RADIO_BORRADOR_PX = 10;
 /** Distancia mínima entre puntos de un trazo, en puntos PDF (evita inflar el archivo). */
 const DISTANCIA_MIN_PUNTOS = 0.3;
 
@@ -39,7 +37,13 @@ export class EditorPdfView extends FileView {
 	private trazoActual: Trazo | null = null;
 	private paginaTrazo: Pagina | null = null;
 	/** Trazos tocados por el borrador en el gesto actual (se ocultan hasta soltar). */
-	private aBorrar = new Map<number, Trazo>();
+	/**
+	 * Mientras se borra: trazos originales afectados (ocultos hasta soltar) y
+	 * los trozos que quedan de ellos. Al soltar se guarda como un solo cambio.
+	 */
+	private quitadosGesto = new Map<number, Trazo>();
+	private trozosGesto: Trazo[] = [];
+	private cursorBorrador!: HTMLElement;
 
 	private barra!: BarraHerramientas;
 	private contenedor!: HTMLElement;
@@ -88,13 +92,19 @@ export class EditorPdfView extends FileView {
 		this.barra = new BarraHerramientas(this.contentEl, {
 			elegirHerramienta: (h) => {
 				this.herramienta = h;
+				if (h !== "borrador") this.ocultarCursorBorrador();
 				this.actualizarBarra();
 			},
 			elegirColor: (c) => {
 				if (this.herramienta !== "borrador") this.colores[this.herramienta] = c;
 				this.actualizarBarra();
 			},
-			elegirGrosor: (g) => this.elegirGrosor(g),
+			elegirTamano: (v) => this.elegirTamano(v),
+			elegirModoBorrador: (m) => {
+				this.plugin.settings.modoBorrador = m;
+				this.plugin.guardarAjustesPronto();
+				this.actualizarBarra();
+			},
 			deshacer: () => this.deshacer(),
 			rehacer: () => this.rehacer(),
 			guardar: () => void this.guardar(),
@@ -109,6 +119,7 @@ export class EditorPdfView extends FileView {
 
 		this.contenedor = this.contentEl.createDiv({ cls: "mp-contenedor" });
 		const lienzo = this.contenedor.createDiv({ cls: "mp-lienzo" });
+		this.cursorBorrador = this.contenedor.createDiv({ cls: "mp-cursor-borrador mp-oculto" });
 		this.paginas = new GestorPaginas(this.contenedor, lienzo, (p) => this.dibujarTinta(p));
 
 		const s = this.plugin.settings;
@@ -134,6 +145,8 @@ export class EditorPdfView extends FileView {
 		);
 
 		this.registerDomEvent(this.contenedor, "scroll", () => this.detectarPaginaActual());
+		this.registerDomEvent(this.contenedor, "pointermove", (e) => this.moverCursorBorrador(e));
+		this.registerDomEvent(this.contenedor, "pointerleave", () => this.ocultarCursorBorrador());
 		// En modo automático, seguir los cambios de tema de Obsidian.
 		this.registerEvent(this.app.workspace.on("css-change", () => this.aplicarTema()));
 		this.aplicarTema();
@@ -198,7 +211,8 @@ export class EditorPdfView extends FileView {
 	private async cerrarDocumento() {
 		this.paginas?.vaciar();
 		this.trazoActual = null;
-		this.aBorrar.clear();
+		this.quitadosGesto.clear();
+		this.trozosGesto = [];
 		this.historial.limpiar();
 		const doc = this.doc;
 		this.doc = null;
@@ -275,8 +289,9 @@ export class EditorPdfView extends FileView {
 		if (!ctx) return;
 		const proy = this.paginas.proyeccion(p);
 		for (const t of this.historial.dePagina(p.indice)) {
-			if (!this.aBorrar.has(t.id)) dibujarTrazo(ctx, t, proy);
+			if (!this.quitadosGesto.has(t.id)) dibujarTrazo(ctx, t, proy);
 		}
+		for (const t of this.trozosGesto) if (t.pagina === p.indice) dibujarTrazo(ctx, t, proy);
 		if (this.trazoActual?.pagina === p.indice) dibujarTrazo(ctx, this.trazoActual, proy);
 	}
 
@@ -341,9 +356,10 @@ export class EditorPdfView extends FileView {
 		this.trazoActual = null;
 
 		if (t && (!cancelado || t.puntos.length > 1)) this.historial.agregar(t);
-		if (this.aBorrar.size > 0) {
-			this.historial.borrar([...this.aBorrar.values()]);
-			this.aBorrar.clear();
+		if (this.quitadosGesto.size > 0) {
+			this.historial.reemplazar([...this.quitadosGesto.values()], this.trozosGesto);
+			this.quitadosGesto.clear();
+			this.trozosGesto = [];
 		}
 		if (p) this.dibujarTinta(p);
 		this.actualizarBarra();
@@ -351,19 +367,69 @@ export class EditorPdfView extends FileView {
 
 	private borrarEn(p: Pagina, e: PointerEvent) {
 		const { x, y } = this.punto(p, e);
-		const candidatos = this.historial.dePagina(p.indice).filter((t) => !this.aBorrar.has(t.id));
-		const tocados = trazosTocados(candidatos, x, y, RADIO_BORRADOR_PX / this.paginas.escala);
-		if (tocados.length === 0) return;
-		for (const t of tocados) this.aBorrar.set(t.id, t);
-		this.dibujarTinta(p);
+		const { radioBorrador, modoBorrador } = this.plugin.settings;
+		const radio = radioBorrador / this.paginas.escala;
+		const nuevoId = () => this.historial.nuevoId();
+		let cambio = false;
+
+		// Trazos guardados en el historial que este gesto aún no ha tocado.
+		for (const t of this.historial.dePagina(p.indice)) {
+			if (this.quitadosGesto.has(t.id)) continue;
+			const resto = borrarDeTrazo(t, x, y, radio, modoBorrador, nuevoId);
+			if (!resto) continue;
+			this.quitadosGesto.set(t.id, t);
+			this.trozosGesto.push(...resto);
+			cambio = true;
+		}
+
+		// Trozos que quedaron de pasadas anteriores del mismo gesto.
+		const trozos: Trazo[] = [];
+		for (const t of this.trozosGesto) {
+			const resto = t.pagina === p.indice ? borrarDeTrazo(t, x, y, radio, modoBorrador, nuevoId) : null;
+			if (resto) cambio = true;
+			trozos.push(...(resto ?? [t]));
+		}
+		this.trozosGesto = trozos;
+
+		if (cambio) this.dibujarTinta(p);
 	}
 
-	/** Cambia el grosor de la herramienta actual y lo recuerda como valor inicial. */
-	private elegirGrosor(valor: number) {
-		if (this.herramienta === "borrador") return;
-		this.grosores[this.herramienta] = valor;
-		const clave = this.herramienta === "boligrafo" ? "grosorBoligrafo" : "grosorResaltador";
-		this.plugin.settings[clave] = valor;
+	// ── Círculo guía del borrador ─────────────────────────────────────────────
+
+	/** Muestra un círculo del tamaño del borrador bajo el lápiz o el ratón. */
+	private moverCursorBorrador(e: PointerEvent) {
+		const borrando =
+			this.herramienta === "borrador" || (e.pointerType === "pen" && (e.buttons & (2 | 32)) !== 0);
+		if (!borrando || e.pointerType === "touch") {
+			this.ocultarCursorBorrador();
+			return;
+		}
+		const r = this.plugin.settings.radioBorrador;
+		const rect = this.contenedor.getBoundingClientRect();
+		const c = this.cursorBorrador;
+		c.style.width = c.style.height = `${r * 2}px`;
+		c.style.left = `${e.clientX - rect.left + this.contenedor.scrollLeft - r}px`;
+		c.style.top = `${e.clientY - rect.top + this.contenedor.scrollTop - r}px`;
+		c.removeClass("mp-oculto");
+	}
+
+	private ocultarCursorBorrador() {
+		this.cursorBorrador?.addClass("mp-oculto");
+	}
+
+	/**
+	 * Cambia el grosor de la herramienta actual (o el tamaño del borrador) y lo
+	 * recuerda como valor inicial para la próxima vez.
+	 */
+	private elegirTamano(valor: number) {
+		const s = this.plugin.settings;
+		if (this.herramienta === "borrador") {
+			s.radioBorrador = valor;
+		} else {
+			this.grosores[this.herramienta] = valor;
+			if (this.herramienta === "boligrafo") s.grosorBoligrafo = valor;
+			else s.grosorResaltador = valor;
+		}
 		this.plugin.guardarAjustesPronto();
 		this.actualizarBarra();
 	}
@@ -419,8 +485,9 @@ export class EditorPdfView extends FileView {
 			color: this.colores[tinta],
 			tamano:
 				h === "borrador"
-					? null
+					? { ...LIMITES_BORRADOR, valor: s.radioBorrador, unidad: "px", color: null }
 					: { ...LIMITES_GROSOR[h], valor: this.grosores[h], unidad: "pt", color: this.colores[h] },
+			modoBorrador: s.modoBorrador,
 			puedeDeshacer: this.historial.puedeDeshacer,
 			puedeRehacer: this.historial.puedeRehacer,
 			hayCambios: this.historial.hayCambios,

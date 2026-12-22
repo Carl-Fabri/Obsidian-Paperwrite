@@ -1,10 +1,12 @@
 import { setIcon } from "obsidian";
-import type { Herramienta, LimitesTamano } from "../ink/tipos";
+import type { Herramienta, LimitesTamano, ModoBorrador } from "../ink/tipos";
 
 export interface AccionesBarra {
 	elegirHerramienta(h: Herramienta): void;
 	elegirColor(color: string): void;
-	elegirGrosor(grosor: number): void;
+	/** Grosor del bolígrafo o resaltador, o radio del borrador. */
+	elegirTamano(valor: number): void;
+	elegirModoBorrador(modo: ModoBorrador): void;
 	deshacer(): void;
 	rehacer(): void;
 	guardar(): void;
@@ -21,6 +23,7 @@ export interface EstadoBarra {
 	color: string;
 	/** Control de tamaño de la herramienta actual, o null si no tiene. */
 	tamano: EstadoTamano | null;
+	modoBorrador: ModoBorrador;
 	puedeDeshacer: boolean;
 	puedeRehacer: boolean;
 	hayCambios: boolean;
@@ -51,6 +54,8 @@ const HERRAMIENTAS: { id: Herramienta; icono: string; nombre: string }[] = [
 export class BarraHerramientas {
 	private botonesHerramienta = new Map<Herramienta, HTMLButtonElement>();
 	private grupoColores: HTMLElement;
+	private grupoModoBorrador: HTMLElement;
+	private botonesModo = new Map<ModoBorrador, HTMLButtonElement>();
 	private grupoTamano: HTMLElement;
 	private rapidosEl: HTMLElement;
 	private tamanoEl: HTMLInputElement;
@@ -78,11 +83,23 @@ export class BarraHerramientas {
 
 		this.grupoColores = barra.createDiv({ cls: "mp-grupo" });
 
+		// Modo del borrador (solo visible con el borrador).
+		this.grupoModoBorrador = barra.createDiv({ cls: "mp-grupo mp-segmentado" });
+		const modos: [ModoBorrador, string, string][] = [
+			["parcial", "Parcial", "Borrar solo la parte que toco"],
+			["trazo", "Trazo", "Borrar el trazo completo"],
+		];
+		for (const [modo, texto, desc] of modos) {
+			const b = this.grupoModoBorrador.createEl("button", { cls: "mp-boton mp-boton-texto", text: texto, attr: { "aria-label": desc } });
+			b.addEventListener("click", () => acciones.elegirModoBorrador(modo));
+			this.botonesModo.set(modo, b);
+		}
+
 		// Tamaño: botones rápidos con una muestra, deslizador para el ajuste fino y valor.
 		this.grupoTamano = barra.createDiv({ cls: "mp-grupo" });
 		this.rapidosEl = this.grupoTamano.createDiv({ cls: "mp-grupo" });
 		this.tamanoEl = this.grupoTamano.createEl("input", { type: "range", cls: "mp-tamano", attr: { "aria-label": "Grosor" } });
-		this.tamanoEl.addEventListener("input", () => acciones.elegirGrosor(Number(this.tamanoEl.value)));
+		this.tamanoEl.addEventListener("input", () => acciones.elegirTamano(Number(this.tamanoEl.value)));
 		this.tamanoTexto = this.grupoTamano.createSpan({ cls: "mp-texto mp-tamano-valor" });
 
 		const edicion = barra.createDiv({ cls: "mp-grupo" });
@@ -114,7 +131,11 @@ export class BarraHerramientas {
 		this.grupoColores.toggleClass("mp-oculto", !conTinta);
 		if (conTinta) this.pintarColores(e.colores, e.color);
 
+		this.grupoModoBorrador.toggleClass("mp-oculto", conTinta);
+		for (const [modo, b] of this.botonesModo) b.toggleClass("is-active", modo === e.modoBorrador);
+
 		this.grupoTamano.toggleClass("mp-oculto", e.tamano === null);
+		this.tamanoEl.setAttr("aria-label", conTinta ? "Grosor" : "Tamaño del borrador");
 		if (e.tamano) this.pintarTamano(e.tamano);
 
 		this.btnDeshacer.disabled = !e.puedeDeshacer;
@@ -149,7 +170,7 @@ export class BarraHerramientas {
 				muestra.style.width = muestra.style.height = `${Math.round(diametro)}px`;
 				if (t.color) muestra.style.background = t.color;
 				else muestra.addClass("mp-muestra-hueca");
-				b.addEventListener("click", () => this.acciones.elegirGrosor(v));
+				b.addEventListener("click", () => this.acciones.elegirTamano(v));
 			}
 		}
 		this.rapidosEl.querySelectorAll<HTMLElement>(".mp-rapido").forEach((b) => {

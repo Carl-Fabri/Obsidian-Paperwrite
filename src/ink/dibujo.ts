@@ -1,4 +1,4 @@
-import { grosorConPresion, OPACIDAD_RESALTADOR, PuntoTrazo, Trazo } from "./tipos";
+import { grosorConPresion, ModoBorrador, OPACIDAD_RESALTADOR, PuntoTrazo, Trazo } from "./tipos";
 
 /** Convierte coordenadas PDF en píxeles CSS de la página en pantalla. */
 export interface Proyeccion {
@@ -65,17 +65,70 @@ export function dibujarSegmento(
 	ctx.restore();
 }
 
-/** Trazos de la lista que pasan a menos de `radio` (puntos PDF) del punto dado. */
-export function trazosTocados(trazos: Trazo[], x: number, y: number, radio: number): Trazo[] {
-	return trazos.filter((t) => {
-		const margen = radio + t.grosor / 2;
-		const pts = t.puntos;
-		if (pts.length === 1) return Math.hypot(pts[0].x - x, pts[0].y - y) <= margen;
-		for (let i = 1; i < pts.length; i++) {
-			if (distanciaASegmento(x, y, pts[i - 1], pts[i]) <= margen) return true;
+/**
+ * Aplica el borrador en (x, y) con el radio dado (puntos PDF) sobre un trazo.
+ * Devuelve null si no lo toca; si lo toca, los trozos que quedan (una lista
+ * vacía si desaparece entero).
+ */
+export function borrarDeTrazo(
+	trazo: Trazo,
+	x: number,
+	y: number,
+	radio: number,
+	modo: ModoBorrador,
+	nuevoId: () => number
+): Trazo[] | null {
+	const margen = radio + trazo.grosor / 2;
+	// En modo parcial se añaden puntos intermedios a los tramos largos para
+	// poder cortarlos justo donde pasa el borrador.
+	const pts = modo === "parcial" ? densificar(trazo.puntos, Math.max(radio / 2, 0.5)) : trazo.puntos;
+	const dentro = (p: PuntoTrazo) => Math.hypot(p.x - x, p.y - y) <= margen;
+
+	if (pts.length === 1) return dentro(pts[0]) ? [] : null;
+
+	let tocado = false;
+	const trozos: PuntoTrazo[][] = [];
+	let actual: PuntoTrazo[] = [];
+	const cerrar = () => {
+		if (actual.length > 1) trozos.push(actual);
+		actual = [];
+	};
+
+	pts.forEach((p, i) => {
+		if (dentro(p)) {
+			tocado = true;
+			cerrar();
+			return;
 		}
-		return false;
+		// Un tramo largo puede cruzar el borrador aunque sus extremos queden fuera.
+		if (i > 0 && actual.length > 0 && distanciaASegmento(x, y, pts[i - 1], p) <= margen) {
+			tocado = true;
+			cerrar();
+		}
+		actual.push(p);
 	});
+	cerrar();
+
+	if (!tocado) return null;
+	if (modo === "trazo") return [];
+	return trozos.map((puntos) => ({ ...trazo, id: nuevoId(), puntos }));
+}
+
+/** Inserta puntos interpolados para que ningún tramo mida más de `maximo`. */
+function densificar(puntos: PuntoTrazo[], maximo: number): PuntoTrazo[] {
+	const resultado: PuntoTrazo[] = [];
+	puntos.forEach((b, i) => {
+		if (i > 0) {
+			const a = puntos[i - 1];
+			const pasos = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / maximo);
+			for (let k = 1; k < pasos; k++) {
+				const t = k / pasos;
+				resultado.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, p: a.p + (b.p - a.p) * t });
+			}
+		}
+		resultado.push(b);
+	});
+	return resultado;
 }
 
 function distanciaASegmento(px: number, py: number, a: PuntoTrazo, b: PuntoTrazo): number {

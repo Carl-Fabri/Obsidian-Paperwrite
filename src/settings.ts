@@ -1,5 +1,5 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
-import { LIMITES_GROSOR } from "./ink/tipos";
+import { LIMITES_BORRADOR, LIMITES_GROSOR, ModoBorrador } from "./ink/tipos";
 import type MiPlugin from "./main";
 
 /** "auto" sigue el tema de Obsidian. */
@@ -16,6 +16,11 @@ export interface MiPluginSettings {
 	/** Grosor inicial de cada herramienta, en puntos PDF. */
 	grosorBoligrafo: number;
 	grosorResaltador: number;
+
+	/** Cómo borra el borrador: solo la parte tocada o el trazo completo. */
+	modoBorrador: ModoBorrador;
+	/** Radio del borrador en píxeles de pantalla. */
+	radioBorrador: number;
 
 	/** Milisegundos tras usar el lápiz durante los que se ignoran los toques. */
 	retrasoPalma: number;
@@ -35,6 +40,9 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 	coloresResaltador: ["#facc15", "#4ade80", "#f472b6", "#60a5fa"],
 	grosorBoligrafo: 1.5,
 	grosorResaltador: 12,
+
+	modoBorrador: "parcial",
+	radioBorrador: 14,
 
 	retrasoPalma: 500,
 	tamanoPalma: 40,
@@ -75,6 +83,18 @@ export class MiPluginSettingTab extends PluginSettingTab {
 		this.deslizador("grosorResaltador", "Grosor del resaltador", "Grosor inicial, en puntos.", resaltador.min, resaltador.max, resaltador.paso);
 		this.colores("coloresBoligrafo", "Colores del bolígrafo");
 		this.colores("coloresResaltador", "Colores del resaltador");
+
+		this.titulo("Borrador");
+		new Setting(this.containerEl)
+			.setName("Modo del borrador")
+			.setDesc("Parcial borra solo la parte del trazo que tocas; Trazo borra el trazo completo. También se cambia desde la barra del editor.")
+			.addDropdown((d) =>
+				d
+					.addOptions({ parcial: "Parcial", trazo: "Trazo completo" })
+					.setValue(this.plugin.settings.modoBorrador)
+					.onChange(async (v) => this.guardar("modoBorrador", v as ModoBorrador))
+			);
+		this.deslizador("radioBorrador", "Tamaño del borrador", "Radio en píxeles de pantalla.", LIMITES_BORRADOR.min, LIMITES_BORRADOR.max, LIMITES_BORRADOR.paso);
 
 		this.titulo("Rechazo de palma");
 		this.deslizador("retrasoPalma", "Tiempo de bloqueo tras usar el lápiz", "Milisegundos durante los que se ignoran los toques después de levantar o acercar el lápiz.", 0, 2000, 100);

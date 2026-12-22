@@ -87,6 +87,23 @@
 	color: var(--interactive-accent);
 }
 
+/* Botones con texto (modo del borrador). */
+.mp-editor .mp-boton.mp-boton-texto {
+	padding: 0 10px;
+	font-size: var(--font-ui-small);
+}
+
+.mp-segmentado {
+	border: 1px solid var(--mp-borde);
+	border-radius: var(--radius-m);
+	overflow: hidden;
+	gap: 0;
+}
+
+.mp-segmentado .mp-boton {
+	border-radius: 0;
+}
+
 .mp-color {
 	width: 30px;
 	height: 30px;
@@ -191,6 +208,17 @@
 
 .mp-canvas-tinta {
 	cursor: crosshair;
+}
+
+/* Círculo que muestra el tamaño del borrador bajo el lápiz o el ratón. */
+.mp-cursor-borrador {
+	position: absolute;
+	z-index: 2;
+	pointer-events: none;
+	border-radius: 50%;
+	border: 1.5px solid var(--mp-texto);
+	background: rgba(127, 127, 127, 0.15);
+	box-sizing: border-box;
 }
 
 .mp-error {

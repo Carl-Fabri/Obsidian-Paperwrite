@@ -1,6 +1,13 @@
 /** Herramientas disponibles en la barra del editor. */
 export type Herramienta = "boligrafo" | "resaltador" | "borrador";
 
+/**
+ * Cómo borra el borrador:
+ * - "parcial": solo la parte del trazo que toca.
+ * - "trazo": el trazo completo.
+ */
+export type ModoBorrador = "parcial" | "trazo";
+
 /** Herramientas que dejan tinta (el borrador no crea trazos). */
 export type HerramientaTinta = Exclude<Herramienta, "borrador">;
 
@@ -49,3 +56,6 @@ export const LIMITES_GROSOR: Record<HerramientaTinta, LimitesTamano> = {
 	boligrafo: { min: 0.5, max: 8, paso: 0.5, rapidos: [1, 2.5, 5] },
 	resaltador: { min: 4, max: 30, paso: 1, rapidos: [8, 14, 24] },
 };
+
+/** Límites del tamaño del borrador: radio en píxeles de pantalla (no cambia con el zoom). */
+export const LIMITES_BORRADOR: LimitesTamano = { min: 4, max: 40, paso: 1, rapidos: [6, 14, 28] };
