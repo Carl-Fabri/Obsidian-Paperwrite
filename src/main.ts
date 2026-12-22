@@ -1,4 +1,4 @@
-import { normalizePath, Plugin, TFile } from "obsidian";
+import { debounce, normalizePath, Plugin, TFile } from "obsidian";
 import { DEFAULT_SETTINGS, MiPluginSettings, MiPluginSettingTab, TemaEditor } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
 import { SelectorPdfModal } from "./vistas/modales";
@@ -104,6 +104,9 @@ export default class MiPlugin extends Plugin {
 	async saveSettings() {
 		await this.saveData(this.settings);
 	}
+
+	/** Guarda los ajustes tras una pausa, para cambios seguidos como mover un deslizador. */
+	guardarAjustesPronto = debounce(() => void this.saveSettings(), 800, true);
 
 	private editoresAbiertos(): EditorPdfView[] {
 		return this.app.workspace

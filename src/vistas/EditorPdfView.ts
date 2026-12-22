@@ -94,9 +94,7 @@ export class EditorPdfView extends FileView {
 				if (this.herramienta !== "borrador") this.colores[this.herramienta] = c;
 				this.actualizarBarra();
 			},
-			elegirGrosor: (g) => {
-				if (this.herramienta !== "borrador") this.grosores[this.herramienta] = g;
-			},
+			elegirGrosor: (g) => this.elegirGrosor(g),
 			deshacer: () => this.deshacer(),
 			rehacer: () => this.rehacer(),
 			guardar: () => void this.guardar(),
@@ -360,6 +358,16 @@ export class EditorPdfView extends FileView {
 		this.dibujarTinta(p);
 	}
 
+	/** Cambia el grosor de la herramienta actual y lo recuerda como valor inicial. */
+	private elegirGrosor(valor: number) {
+		if (this.herramienta === "borrador") return;
+		this.grosores[this.herramienta] = valor;
+		const clave = this.herramienta === "boligrafo" ? "grosorBoligrafo" : "grosorResaltador";
+		this.plugin.settings[clave] = valor;
+		this.plugin.guardarAjustesPronto();
+		this.actualizarBarra();
+	}
+
 	deshacer() {
 		this.repintarPaginas(this.historial.deshacer());
 	}
@@ -405,15 +413,14 @@ export class EditorPdfView extends FileView {
 		const h = this.herramienta;
 		const tinta: HerramientaTinta = h === "borrador" ? "boligrafo" : h;
 		const s = this.plugin.settings;
-		const limites = LIMITES_GROSOR[tinta];
 		this.barra.actualizar({
 			herramienta: h,
 			colores: tinta === "resaltador" ? s.coloresResaltador : s.coloresBoligrafo,
 			color: this.colores[tinta],
-			grosor: this.grosores[tinta],
-			grosorMin: limites.min,
-			grosorMax: limites.max,
-			grosorPaso: limites.paso,
+			tamano:
+				h === "borrador"
+					? null
+					: { ...LIMITES_GROSOR[h], valor: this.grosores[h], unidad: "pt", color: this.colores[h] },
 			puedeDeshacer: this.historial.puedeDeshacer,
 			puedeRehacer: this.historial.puedeRehacer,
 			hayCambios: this.historial.hayCambios,

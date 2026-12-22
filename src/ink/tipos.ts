@@ -36,8 +36,16 @@ export function grosorConPresion(trazo: Trazo, presion: number): number {
 	return trazo.grosor * (0.35 + 0.65 * presion);
 }
 
+export interface LimitesTamano {
+	min: number;
+	max: number;
+	paso: number;
+	/** Tamaños rápidos que aparecen como botones en la barra. */
+	rapidos: number[];
+}
+
 /** Límites del control de grosor de cada herramienta, en puntos PDF. */
-export const LIMITES_GROSOR: Record<HerramientaTinta, { min: number; max: number; paso: number }> = {
-	boligrafo: { min: 0.5, max: 8, paso: 0.5 },
-	resaltador: { min: 4, max: 30, paso: 1 },
+export const LIMITES_GROSOR: Record<HerramientaTinta, LimitesTamano> = {
+	boligrafo: { min: 0.5, max: 8, paso: 0.5, rapidos: [1, 2.5, 5] },
+	resaltador: { min: 4, max: 30, paso: 1, rapidos: [8, 14, 24] },
 };

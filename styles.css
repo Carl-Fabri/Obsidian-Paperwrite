@@ -103,8 +103,34 @@
 	outline-offset: 2px;
 }
 
-.mp-grosor {
+.mp-tamano {
 	width: 110px;
+}
+
+.mp-tamano-valor {
+	min-width: 3.5em;
+}
+
+/* Muestra circular del tamaño en los botones rápidos. */
+.mp-muestra {
+	display: block;
+	border-radius: 50%;
+	background: var(--mp-texto);
+	/* Contorno para que los colores oscuros se vean también en tema oscuro. */
+	box-shadow: 0 0 0 1px var(--mp-borde);
+}
+
+.mp-muestra-hueca {
+	background: transparent;
+	border: 2px solid currentColor;
+	box-sizing: border-box;
+}
+
+.mp-editor .mp-boton.mp-rapido.is-active {
+	background: var(--background-modifier-hover);
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	color: var(--mp-texto);
 }
 
 .mp-editor .mp-pagina-num {

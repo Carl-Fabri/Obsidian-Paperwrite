@@ -1,5 +1,5 @@
 import { setIcon } from "obsidian";
-import type { Herramienta } from "../ink/tipos";
+import type { Herramienta, LimitesTamano } from "../ink/tipos";
 
 export interface AccionesBarra {
 	elegirHerramienta(h: Herramienta): void;
@@ -16,13 +16,11 @@ export interface AccionesBarra {
 
 export interface EstadoBarra {
 	herramienta: Herramienta;
-	/** Colores y grosor de la herramienta actual (sin uso con el borrador). */
+	/** Colores de la herramienta actual (sin uso con el borrador). */
 	colores: string[];
 	color: string;
-	grosor: number;
-	grosorMin: number;
-	grosorMax: number;
-	grosorPaso: number;
+	/** Control de tamaño de la herramienta actual, o null si no tiene. */
+	tamano: EstadoTamano | null;
 	puedeDeshacer: boolean;
 	puedeRehacer: boolean;
 	hayCambios: boolean;
@@ -31,6 +29,17 @@ export interface EstadoBarra {
 	totalPaginas: number;
 	temaOscuro: boolean;
 }
+
+export interface EstadoTamano extends LimitesTamano {
+	valor: number;
+	/** Unidad que se muestra junto al valor, por ejemplo "pt". */
+	unidad: string;
+	/** Color de la muestra (el del trazo, o null para un círculo sin relleno). */
+	color: string | null;
+}
+
+/** Diámetro máximo, en px, de las muestras de tamaño de la barra. */
+const MUESTRA_MAX_PX = 22;
 
 const HERRAMIENTAS: { id: Herramienta; icono: string; nombre: string }[] = [
 	{ id: "boligrafo", icono: "pen", nombre: "Bolígrafo" },
@@ -42,8 +51,11 @@ const HERRAMIENTAS: { id: Herramienta; icono: string; nombre: string }[] = [
 export class BarraHerramientas {
 	private botonesHerramienta = new Map<Herramienta, HTMLButtonElement>();
 	private grupoColores: HTMLElement;
-	private grupoGrosor: HTMLElement;
-	private grosorEl: HTMLInputElement;
+	private grupoTamano: HTMLElement;
+	private rapidosEl: HTMLElement;
+	private tamanoEl: HTMLInputElement;
+	private tamanoTexto: HTMLElement;
+	private clavesRapidos = "";
 	private btnDeshacer: HTMLButtonElement;
 	private btnRehacer: HTMLButtonElement;
 	private btnGuardar: HTMLButtonElement;
@@ -66,9 +78,12 @@ export class BarraHerramientas {
 
 		this.grupoColores = barra.createDiv({ cls: "mp-grupo" });
 
-		this.grupoGrosor = barra.createDiv({ cls: "mp-grupo" });
-		this.grosorEl = this.grupoGrosor.createEl("input", { type: "range", cls: "mp-grosor", attr: { "aria-label": "Grosor" } });
-		this.grosorEl.addEventListener("input", () => acciones.elegirGrosor(Number(this.grosorEl.value)));
+		// Tamaño: botones rápidos con una muestra, deslizador para el ajuste fino y valor.
+		this.grupoTamano = barra.createDiv({ cls: "mp-grupo" });
+		this.rapidosEl = this.grupoTamano.createDiv({ cls: "mp-grupo" });
+		this.tamanoEl = this.grupoTamano.createEl("input", { type: "range", cls: "mp-tamano", attr: { "aria-label": "Grosor" } });
+		this.tamanoEl.addEventListener("input", () => acciones.elegirGrosor(Number(this.tamanoEl.value)));
+		this.tamanoTexto = this.grupoTamano.createSpan({ cls: "mp-texto mp-tamano-valor" });
 
 		const edicion = barra.createDiv({ cls: "mp-grupo" });
 		this.btnDeshacer = this.boton(edicion, "undo-2", "Deshacer", () => acciones.deshacer());
@@ -97,14 +112,10 @@ export class BarraHerramientas {
 
 		const conTinta = e.herramienta !== "borrador";
 		this.grupoColores.toggleClass("mp-oculto", !conTinta);
-		this.grupoGrosor.toggleClass("mp-oculto", !conTinta);
-		if (conTinta) {
-			this.pintarColores(e.colores, e.color);
-			this.grosorEl.min = String(e.grosorMin);
-			this.grosorEl.max = String(e.grosorMax);
-			this.grosorEl.step = String(e.grosorPaso);
-			this.grosorEl.value = String(e.grosor);
-		}
+		if (conTinta) this.pintarColores(e.colores, e.color);
+
+		this.grupoTamano.toggleClass("mp-oculto", e.tamano === null);
+		if (e.tamano) this.pintarTamano(e.tamano);
 
 		this.btnDeshacer.disabled = !e.puedeDeshacer;
 		this.btnRehacer.disabled = !e.puedeRehacer;
@@ -121,6 +132,35 @@ export class BarraHerramientas {
 			setIcon(this.btnTema, e.temaOscuro ? "sun" : "moon");
 			this.btnTema.setAttr("aria-label", e.temaOscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
 		}
+	}
+
+	private pintarTamano(t: EstadoTamano) {
+		const claves = `${t.rapidos.join(",")}|${t.color}|${t.min}|${t.max}`;
+		if (claves !== this.clavesRapidos) {
+			this.clavesRapidos = claves;
+			this.rapidosEl.empty();
+			for (const v of t.rapidos) {
+				const b = this.rapidosEl.createEl("button", {
+					cls: "mp-boton mp-rapido clickable-icon",
+					attr: { "aria-label": `${formatear(v)} ${t.unidad}`, "data-valor": String(v) },
+				});
+				const muestra = b.createSpan({ cls: "mp-muestra" });
+				const diametro = 4 + ((v - t.min) / (t.max - t.min)) * (MUESTRA_MAX_PX - 4);
+				muestra.style.width = muestra.style.height = `${Math.round(diametro)}px`;
+				if (t.color) muestra.style.background = t.color;
+				else muestra.addClass("mp-muestra-hueca");
+				b.addEventListener("click", () => this.acciones.elegirGrosor(v));
+			}
+		}
+		this.rapidosEl.querySelectorAll<HTMLElement>(".mp-rapido").forEach((b) => {
+			b.toggleClass("is-active", Math.abs(Number(b.dataset.valor) - t.valor) < 1e-6);
+		});
+
+		this.tamanoEl.min = String(t.min);
+		this.tamanoEl.max = String(t.max);
+		this.tamanoEl.step = String(t.paso);
+		this.tamanoEl.value = String(t.valor);
+		this.tamanoTexto.setText(`${formatear(t.valor)} ${t.unidad}`);
 	}
 
 	/** Recrea las muestras de color solo si cambió la lista. */
@@ -146,4 +186,8 @@ export class BarraHerramientas {
 		b.addEventListener("click", accion);
 		return b;
 	}
+}
+
+function formatear(valor: number): string {
+	return valor.toLocaleString("es", { maximumFractionDigits: 1 });
 }
