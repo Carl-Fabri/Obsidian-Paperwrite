@@ -15,11 +15,13 @@ export interface AccionesBarra {
 
 export interface EstadoBarra {
 	herramienta: Herramienta;
+	/** Colores y grosor de la herramienta actual (sin uso con el borrador). */
 	colores: string[];
 	color: string;
 	grosor: number;
 	grosorMin: number;
 	grosorMax: number;
+	grosorPaso: number;
 	puedeDeshacer: boolean;
 	puedeRehacer: boolean;
 	hayCambios: boolean;
@@ -28,10 +30,17 @@ export interface EstadoBarra {
 	totalPaginas: number;
 }
 
+const HERRAMIENTAS: { id: Herramienta; icono: string; nombre: string }[] = [
+	{ id: "boligrafo", icono: "pen", nombre: "Bolígrafo" },
+	{ id: "resaltador", icono: "highlighter", nombre: "Resaltador" },
+	{ id: "borrador", icono: "eraser", nombre: "Borrador (también con el botón del S Pen)" },
+];
+
 /** Barra de herramientas táctil del editor de PDF. */
 export class BarraHerramientas {
 	private botonesHerramienta = new Map<Herramienta, HTMLButtonElement>();
 	private grupoColores: HTMLElement;
+	private grupoGrosor: HTMLElement;
 	private grosorEl: HTMLInputElement;
 	private btnDeshacer: HTMLButtonElement;
 	private btnRehacer: HTMLButtonElement;
@@ -40,28 +49,21 @@ export class BarraHerramientas {
 	private paginaEl: HTMLInputElement;
 	private totalEl: HTMLElement;
 
+	private pagina = 1;
+	private clavesColores = "";
+
 	constructor(contenedor: HTMLElement, private acciones: AccionesBarra) {
 		const barra = contenedor.createDiv({ cls: "mp-barra" });
 
 		const herramientas = barra.createDiv({ cls: "mp-grupo" });
-		const opciones: [Herramienta, string, string][] = [
-			["boligrafo", "pen", "Bolígrafo"],
-			["resaltador", "highlighter", "Resaltador"],
-			["borrador", "eraser", "Borrador (también con el botón del S Pen)"],
-		];
-		for (const [h, icono, nombre] of opciones) {
-			const b = this.boton(herramientas, icono, nombre, () => acciones.elegirHerramienta(h));
-			this.botonesHerramienta.set(h, b);
+		for (const h of HERRAMIENTAS) {
+			this.botonesHerramienta.set(h.id, this.boton(herramientas, h.icono, h.nombre, () => acciones.elegirHerramienta(h.id)));
 		}
 
-		this.grupoColores = barra.createDiv({ cls: "mp-grupo mp-colores" });
+		this.grupoColores = barra.createDiv({ cls: "mp-grupo" });
 
-		const grupoGrosor = barra.createDiv({ cls: "mp-grupo" });
-		this.grosorEl = grupoGrosor.createEl("input", {
-			type: "range",
-			cls: "mp-grosor",
-			attr: { "aria-label": "Grosor" },
-		});
+		this.grupoGrosor = barra.createDiv({ cls: "mp-grupo" });
+		this.grosorEl = this.grupoGrosor.createEl("input", { type: "range", cls: "mp-grosor", attr: { "aria-label": "Grosor" } });
 		this.grosorEl.addEventListener("input", () => acciones.elegirGrosor(Number(this.grosorEl.value)));
 
 		const edicion = barra.createDiv({ cls: "mp-grupo" });
@@ -76,51 +78,53 @@ export class BarraHerramientas {
 		this.boton(zoom, "move-horizontal", "Ajustar al ancho", () => acciones.ajustarAncho());
 
 		const nav = barra.createDiv({ cls: "mp-grupo" });
-		let actual = 1;
-		this.boton(nav, "chevron-up", "Página anterior", () => acciones.irAPagina(actual - 1));
-		this.paginaEl = nav.createEl("input", {
-			type: "number",
-			cls: "mp-pagina-num",
-			attr: { "aria-label": "Página", min: "1" },
-		});
+		this.boton(nav, "chevron-up", "Página anterior", () => acciones.irAPagina(this.pagina - 1));
+		this.paginaEl = nav.createEl("input", { type: "number", cls: "mp-pagina-num", attr: { "aria-label": "Página", min: "1" } });
 		this.paginaEl.addEventListener("change", () => acciones.irAPagina(Number(this.paginaEl.value)));
 		this.totalEl = nav.createSpan({ cls: "mp-texto" });
-		this.boton(nav, "chevron-down", "Página siguiente", () => acciones.irAPagina(actual + 1));
-		this.fijarPagina = (n) => (actual = n);
+		this.boton(nav, "chevron-down", "Página siguiente", () => acciones.irAPagina(this.pagina + 1));
 	}
-
-	private fijarPagina: (n: number) => void;
 
 	actualizar(e: EstadoBarra) {
 		for (const [h, b] of this.botonesHerramienta) b.toggleClass("is-active", h === e.herramienta);
 
-		this.grupoColores.empty();
-		this.grupoColores.toggleClass("mp-oculto", e.herramienta === "borrador");
-		for (const color of e.colores) {
-			const b = this.grupoColores.createEl("button", {
-				cls: "mp-color",
-				attr: { "aria-label": color },
-			});
-			b.style.setProperty("--mp-color", color);
-			b.toggleClass("is-active", color.toLowerCase() === e.color.toLowerCase());
-			b.addEventListener("click", () => this.acciones.elegirColor(color));
+		const conTinta = e.herramienta !== "borrador";
+		this.grupoColores.toggleClass("mp-oculto", !conTinta);
+		this.grupoGrosor.toggleClass("mp-oculto", !conTinta);
+		if (conTinta) {
+			this.pintarColores(e.colores, e.color);
+			this.grosorEl.min = String(e.grosorMin);
+			this.grosorEl.max = String(e.grosorMax);
+			this.grosorEl.step = String(e.grosorPaso);
+			this.grosorEl.value = String(e.grosor);
 		}
-
-		this.grosorEl.parentElement?.toggleClass("mp-oculto", e.herramienta === "borrador");
-		this.grosorEl.min = String(e.grosorMin);
-		this.grosorEl.max = String(e.grosorMax);
-		this.grosorEl.step = "0.5";
-		this.grosorEl.value = String(e.grosor);
 
 		this.btnDeshacer.disabled = !e.puedeDeshacer;
 		this.btnRehacer.disabled = !e.puedeRehacer;
 		this.btnGuardar.toggleClass("mp-sin-guardar", e.hayCambios);
 
 		this.zoomEl.setText(`${Math.round(e.zoom * 100)}%`);
-		this.fijarPagina(e.pagina);
+		this.pagina = e.pagina;
 		if (document.activeElement !== this.paginaEl) this.paginaEl.value = String(e.pagina);
 		this.paginaEl.max = String(e.totalPaginas);
 		this.totalEl.setText(`/ ${e.totalPaginas}`);
+	}
+
+	/** Recrea las muestras de color solo si cambió la lista. */
+	private pintarColores(colores: string[], actual: string) {
+		const claves = colores.join(",");
+		if (claves !== this.clavesColores) {
+			this.clavesColores = claves;
+			this.grupoColores.empty();
+			for (const color of colores) {
+				const b = this.grupoColores.createEl("button", { cls: "mp-color", attr: { "aria-label": color, "data-color": color } });
+				b.style.setProperty("--mp-color", color);
+				b.addEventListener("click", () => this.acciones.elegirColor(color));
+			}
+		}
+		this.grupoColores.querySelectorAll<HTMLElement>(".mp-color").forEach((b) => {
+			b.toggleClass("is-active", b.dataset.color?.toLowerCase() === actual.toLowerCase());
+		});
 	}
 
 	private boton(padre: HTMLElement, icono: string, nombre: string, accion: () => void): HTMLButtonElement {

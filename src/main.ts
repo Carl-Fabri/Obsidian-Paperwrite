@@ -1,4 +1,4 @@
-import { Notice, normalizePath, Plugin, TFile } from "obsidian";
+import { normalizePath, Plugin, TFile } from "obsidian";
 import { DEFAULT_SETTINGS, MiPluginSettings, MiPluginSettingTab } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
 import { SelectorPdfModal } from "./vistas/modales";
@@ -8,10 +8,9 @@ export default class MiPlugin extends Plugin {
 
 	async onload() {
 		await this.loadSettings();
-		this.log("Cargando plugin");
 
 		// Vista propia del editor. No se asocia a la extensión .pdf, así el visor
-		// de PDF de Obsidian sigue funcionando igual y el editor se abre a petición.
+		// de PDF de Obsidian sigue igual y el editor se abre solo a petición.
 		this.registerView(VISTA_EDITOR_PDF, (leaf) => new EditorPdfView(leaf, this));
 
 		this.addRibbonIcon("pen-tool", "Editar un PDF con lápiz", () => this.elegirPdf());
@@ -21,38 +20,24 @@ export default class MiPlugin extends Plugin {
 			name: "Abrir un PDF en el editor de lápiz",
 			callback: () => this.elegirPdf(),
 		});
-
 		this.addCommand({
 			id: "editar-pdf-actual",
 			name: "Editar el PDF actual con lápiz",
 			checkCallback: (comprobando) => {
 				const archivo = this.app.workspace.getActiveFile();
-				if (!archivo || archivo.extension.toLowerCase() !== "pdf") return false;
+				if (!esPdf(archivo)) return false;
 				if (!comprobando) void this.abrirEnEditor(archivo);
 				return true;
 			},
 		});
-
-		this.addCommand({
-			id: "guardar-pdf",
-			name: "Guardar los trazos en el PDF",
-			checkCallback: (comprobando) => this.conEditor(comprobando, (v) => void v.guardar()),
-		});
-		this.addCommand({
-			id: "deshacer-trazo",
-			name: "Deshacer trazo",
-			checkCallback: (comprobando) => this.conEditor(comprobando, (v) => v.deshacer()),
-		});
-		this.addCommand({
-			id: "rehacer-trazo",
-			name: "Rehacer trazo",
-			checkCallback: (comprobando) => this.conEditor(comprobando, (v) => v.rehacer()),
-		});
+		this.comandoDeEditor("guardar-pdf", "Guardar los trazos en el PDF", (v) => void v.guardar());
+		this.comandoDeEditor("deshacer-trazo", "Deshacer trazo", (v) => v.deshacer());
+		this.comandoDeEditor("rehacer-trazo", "Rehacer trazo", (v) => v.rehacer());
 
 		// Opción "Editar con lápiz" en el menú contextual de los PDF.
 		this.registerEvent(
 			this.app.workspace.on("file-menu", (menu, archivo) => {
-				if (!(archivo instanceof TFile) || archivo.extension.toLowerCase() !== "pdf") return;
+				if (!esPdf(archivo)) return;
 				menu.addItem((item) =>
 					item
 						.setTitle("Editar con lápiz")
@@ -62,17 +47,7 @@ export default class MiPlugin extends Plugin {
 			})
 		);
 
-		this.addCommand({
-			id: "mostrar-saludo",
-			name: "Mostrar saludo",
-			callback: () => new Notice(this.settings.textoEjemplo),
-		});
-
 		this.addSettingTab(new MiPluginSettingTab(this.app, this));
-	}
-
-	onunload() {
-		this.log("Descargando plugin");
 	}
 
 	elegirPdf() {
@@ -81,15 +56,9 @@ export default class MiPlugin extends Plugin {
 
 	/** Abre el PDF en una pestaña del editor, o muestra la que ya lo tenga abierto. */
 	async abrirEnEditor(archivo: TFile) {
-		if (!this.settings.habilitado) {
-			new Notice("Mi Plugin está deshabilitado en los ajustes.");
-			return;
-		}
-		const existente = this.app.workspace
-			.getLeavesOfType(VISTA_EDITOR_PDF)
-			.find((hoja) => (hoja.view as EditorPdfView).file?.path === archivo.path);
+		const existente = this.editoresAbiertos().find((v) => v.file?.path === archivo.path);
 		if (existente) {
-			this.app.workspace.setActiveLeaf(existente, { focus: true });
+			this.app.workspace.setActiveLeaf(existente.leaf, { focus: true });
 			return;
 		}
 		const hoja = this.app.workspace.getLeaf("tab");
@@ -99,28 +68,47 @@ export default class MiPlugin extends Plugin {
 	/** Copia el PDF original a <carpeta del plugin>/copias antes de sobrescribirlo. */
 	async guardarCopiaSeguridad(archivo: TFile, bytes: ArrayBuffer) {
 		const adaptador = this.app.vault.adapter;
-		const carpeta = normalizePath(`${this.manifest.dir ?? ".obsidian/plugins/" + this.manifest.id}/copias`);
+		const carpeta = normalizePath(`${this.manifest.dir ?? `.obsidian/plugins/${this.manifest.id}`}/copias`);
 		if (!(await adaptador.exists(carpeta))) await adaptador.mkdir(carpeta);
 		const fecha = new Date().toISOString().replace(/[:.]/g, "-");
 		await adaptador.writeBinary(normalizePath(`${carpeta}/${archivo.basename}-${fecha}.pdf`), bytes);
 	}
 
-	private conEditor(comprobando: boolean, accion: (vista: EditorPdfView) => void): boolean {
-		const vista = this.app.workspace.getActiveViewOfType(EditorPdfView);
-		if (!vista) return false;
-		if (!comprobando) accion(vista);
-		return true;
-	}
-
-	log(...args: unknown[]) {
-		if (this.settings?.modoDepuracion) console.log("[Mi Plugin]", ...args);
-	}
-
+	/** Carga los ajustes guardados; descarta claves que ya no existen. */
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const guardados: Partial<MiPluginSettings> = (await this.loadData()) ?? {};
+		this.settings = { ...DEFAULT_SETTINGS };
+		for (const clave of Object.keys(DEFAULT_SETTINGS) as (keyof MiPluginSettings)[]) {
+			if (guardados[clave] !== undefined) Object.assign(this.settings, { [clave]: guardados[clave] });
+		}
 	}
 
 	async saveSettings() {
 		await this.saveData(this.settings);
 	}
+
+	private editoresAbiertos(): EditorPdfView[] {
+		return this.app.workspace
+			.getLeavesOfType(VISTA_EDITOR_PDF)
+			.map((hoja) => hoja.view)
+			.filter((v): v is EditorPdfView => v instanceof EditorPdfView);
+	}
+
+	/** Comando que solo está disponible con un editor de PDF activo. */
+	private comandoDeEditor(id: string, nombre: string, accion: (vista: EditorPdfView) => void) {
+		this.addCommand({
+			id,
+			name: nombre,
+			checkCallback: (comprobando) => {
+				const vista = this.app.workspace.getActiveViewOfType(EditorPdfView);
+				if (!vista) return false;
+				if (!comprobando) accion(vista);
+				return true;
+			},
+		});
+	}
+}
+
+function esPdf(archivo: unknown): archivo is TFile {
+	return archivo instanceof TFile && archivo.extension.toLowerCase() === "pdf";
 }

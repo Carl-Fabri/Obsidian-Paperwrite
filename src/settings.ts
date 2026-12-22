@@ -1,22 +1,14 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
+import { LIMITES_GROSOR } from "./ink/tipos";
 import type MiPlugin from "./main";
 
 /** Ajustes que el plugin guarda en data.json. */
 export interface MiPluginSettings {
-	/** Activa o desactiva el plugin sin desinstalarlo. */
-	habilitado: boolean;
-	/** Texto de ejemplo del comando "Mostrar saludo". */
-	textoEjemplo: string;
-	/** Muestra mensajes de depuración en la consola. */
-	modoDepuracion: boolean;
-
-	/** Colores del bolígrafo en la barra (hexadecimal). */
+	/** Colores que aparecen en la barra (hexadecimal). */
 	coloresBoligrafo: string[];
-	/** Colores del resaltador en la barra (hexadecimal). */
 	coloresResaltador: string[];
-	/** Grosor inicial del bolígrafo, en puntos PDF. */
+	/** Grosor inicial de cada herramienta, en puntos PDF. */
 	grosorBoligrafo: number;
-	/** Grosor inicial del resaltador, en puntos PDF. */
 	grosorResaltador: number;
 
 	/** Milisegundos tras usar el lápiz durante los que se ignoran los toques. */
@@ -31,10 +23,6 @@ export interface MiPluginSettings {
 }
 
 export const DEFAULT_SETTINGS: MiPluginSettings = {
-	habilitado: true,
-	textoEjemplo: "Hola desde Mi Plugin",
-	modoDepuracion: false,
-
 	coloresBoligrafo: ["#1e1e1e", "#2563eb", "#dc2626", "#16a34a"],
 	coloresResaltador: ["#facc15", "#4ade80", "#f472b6", "#60a5fa"],
 	grosorBoligrafo: 1.5,
@@ -47,159 +35,75 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 	copiaSeguridad: true,
 };
 
+type ClaveNumero = { [K in keyof MiPluginSettings]: MiPluginSettings[K] extends number ? K : never }[keyof MiPluginSettings];
+type ClaveBooleano = { [K in keyof MiPluginSettings]: MiPluginSettings[K] extends boolean ? K : never }[keyof MiPluginSettings];
+type ClaveColores = "coloresBoligrafo" | "coloresResaltador";
+
+const COLOR_HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
 /** Pestaña de ajustes que aparece en Ajustes → Mi Plugin. */
 export class MiPluginSettingTab extends PluginSettingTab {
-	plugin: MiPlugin;
-
-	constructor(app: App, plugin: MiPlugin) {
+	constructor(app: App, private plugin: MiPlugin) {
 		super(app, plugin);
-		this.plugin = plugin;
 	}
 
 	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-		const s = this.plugin.settings;
-		const guardar = () => this.plugin.saveSettings();
+		this.containerEl.empty();
 
-		new Setting(containerEl).setName("General").setHeading();
+		this.titulo("Lápiz");
+		const { boligrafo, resaltador } = LIMITES_GROSOR;
+		this.deslizador("grosorBoligrafo", "Grosor del bolígrafo", "Grosor inicial, en puntos. La presión del lápiz lo hace variar.", boligrafo.min, boligrafo.max, boligrafo.paso);
+		this.deslizador("grosorResaltador", "Grosor del resaltador", "Grosor inicial, en puntos.", resaltador.min, resaltador.max, resaltador.paso);
+		this.colores("coloresBoligrafo", "Colores del bolígrafo");
+		this.colores("coloresResaltador", "Colores del resaltador");
 
-		new Setting(containerEl)
-			.setName("Habilitar plugin")
-			.setDesc("Activa o desactiva las funciones del plugin.")
-			.addToggle((t) =>
-				t.setValue(s.habilitado).onChange(async (v) => {
-					s.habilitado = v;
-					await guardar();
-				})
-			);
+		this.titulo("Rechazo de palma");
+		this.deslizador("retrasoPalma", "Tiempo de bloqueo tras usar el lápiz", "Milisegundos durante los que se ignoran los toques después de levantar o acercar el lápiz.", 0, 2000, 100);
+		this.deslizador("tamanoPalma", "Tamaño mínimo de la palma", "Los contactos más grandes que esto (en píxeles) se ignoran. Bájalo si la palma todavía mueve la página.", 10, 100, 5);
+		this.interruptor("dibujarConDedo", "Dibujar con el dedo", "Para usar el editor sin lápiz. Con esta opción, un dedo dibuja en lugar de desplazar.");
 
-		new Setting(containerEl).setName("Lápiz").setHeading();
+		this.titulo("Guardado");
+		this.interruptor("copiaSeguridad", "Copia de seguridad antes de guardar", "Guarda el PDF original en la carpeta del plugin (copias/) antes de sobrescribirlo.");
+	}
 
-		new Setting(containerEl)
-			.setName("Grosor del bolígrafo")
-			.setDesc("Grosor inicial, en puntos. La presión del lápiz lo hace variar.")
-			.addSlider((sl) =>
-				sl
-					.setLimits(0.5, 8, 0.5)
-					.setValue(s.grosorBoligrafo)
+	private titulo(texto: string) {
+		new Setting(this.containerEl).setName(texto).setHeading();
+	}
+
+	private deslizador(clave: ClaveNumero, nombre: string, desc: string, min: number, max: number, paso: number) {
+		new Setting(this.containerEl)
+			.setName(nombre)
+			.setDesc(desc)
+			.addSlider((s) =>
+				s
+					.setLimits(min, max, paso)
+					.setValue(this.plugin.settings[clave])
 					.setDynamicTooltip()
-					.onChange(async (v) => {
-						s.grosorBoligrafo = v;
-						await guardar();
-					})
-			);
-
-		new Setting(containerEl)
-			.setName("Grosor del resaltador")
-			.setDesc("Grosor inicial, en puntos.")
-			.addSlider((sl) =>
-				sl
-					.setLimits(4, 30, 1)
-					.setValue(s.grosorResaltador)
-					.setDynamicTooltip()
-					.onChange(async (v) => {
-						s.grosorResaltador = v;
-						await guardar();
-					})
-			);
-
-		this.ajusteColores(
-			"Colores del bolígrafo",
-			() => s.coloresBoligrafo,
-			(c) => (s.coloresBoligrafo = c),
-			DEFAULT_SETTINGS.coloresBoligrafo
-		);
-		this.ajusteColores(
-			"Colores del resaltador",
-			() => s.coloresResaltador,
-			(c) => (s.coloresResaltador = c),
-			DEFAULT_SETTINGS.coloresResaltador
-		);
-
-		new Setting(containerEl).setName("Rechazo de palma").setHeading();
-
-		new Setting(containerEl)
-			.setName("Tiempo de bloqueo tras usar el lápiz")
-			.setDesc("Milisegundos durante los que se ignoran los toques después de levantar o acercar el lápiz.")
-			.addSlider((sl) =>
-				sl
-					.setLimits(0, 2000, 100)
-					.setValue(s.retrasoPalma)
-					.setDynamicTooltip()
-					.onChange(async (v) => {
-						s.retrasoPalma = v;
-						await guardar();
-					})
-			);
-
-		new Setting(containerEl)
-			.setName("Tamaño mínimo de la palma")
-			.setDesc("Los contactos más grandes que esto (en píxeles) se ignoran. Bájalo si la palma todavía mueve la página.")
-			.addSlider((sl) =>
-				sl
-					.setLimits(10, 100, 5)
-					.setValue(s.tamanoPalma)
-					.setDynamicTooltip()
-					.onChange(async (v) => {
-						s.tamanoPalma = v;
-						await guardar();
-					})
-			);
-
-		new Setting(containerEl)
-			.setName("Dibujar con el dedo")
-			.setDesc("Para usar el editor sin lápiz. Con esta opción, un dedo dibuja en lugar de desplazar.")
-			.addToggle((t) =>
-				t.setValue(s.dibujarConDedo).onChange(async (v) => {
-					s.dibujarConDedo = v;
-					await guardar();
-				})
-			);
-
-		new Setting(containerEl).setName("Guardado").setHeading();
-
-		new Setting(containerEl)
-			.setName("Copia de seguridad antes de guardar")
-			.setDesc("Guarda el PDF original en la carpeta del plugin (copias/) antes de sobrescribirlo.")
-			.addToggle((t) =>
-				t.setValue(s.copiaSeguridad).onChange(async (v) => {
-					s.copiaSeguridad = v;
-					await guardar();
-				})
-			);
-
-		new Setting(containerEl).setName("Avanzado").setHeading();
-
-		new Setting(containerEl)
-			.setName("Modo depuración")
-			.setDesc("Muestra mensajes adicionales en la consola de desarrollador.")
-			.addToggle((t) =>
-				t.setValue(s.modoDepuracion).onChange(async (v) => {
-					s.modoDepuracion = v;
-					await guardar();
-				})
+					.onChange(async (v) => this.guardar(clave, v))
 			);
 	}
 
-	private ajusteColores(
-		nombre: string,
-		leer: () => string[],
-		escribir: (c: string[]) => void,
-		porDefecto: string[]
-	) {
+	private interruptor(clave: ClaveBooleano, nombre: string, desc: string) {
+		new Setting(this.containerEl)
+			.setName(nombre)
+			.setDesc(desc)
+			.addToggle((t) => t.setValue(this.plugin.settings[clave]).onChange(async (v) => this.guardar(clave, v)));
+	}
+
+	private colores(clave: ClaveColores, nombre: string) {
 		new Setting(this.containerEl)
 			.setName(nombre)
 			.setDesc("Códigos hexadecimales separados por comas, por ejemplo #1e1e1e, #2563eb.")
 			.addText((t) =>
-				t.setValue(leer().join(", ")).onChange(async (v) => {
-					const colores = v
-						.split(",")
-						.map((c) => c.trim())
-						.filter((c) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c));
-					escribir(colores.length > 0 ? colores : porDefecto);
-					await this.plugin.saveSettings();
+				t.setValue(this.plugin.settings[clave].join(", ")).onChange(async (v) => {
+					const validos = v.split(",").map((c) => c.trim()).filter((c) => COLOR_HEX.test(c));
+					await this.guardar(clave, validos.length > 0 ? validos : DEFAULT_SETTINGS[clave]);
 				})
 			);
+	}
+
+	private async guardar<K extends keyof MiPluginSettings>(clave: K, valor: MiPluginSettings[K]) {
+		this.plugin.settings[clave] = valor;
+		await this.plugin.saveSettings();
 	}
 }

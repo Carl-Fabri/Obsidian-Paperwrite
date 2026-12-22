@@ -35,3 +35,9 @@ export function grosorConPresion(trazo: Trazo, presion: number): number {
 	if (trazo.herramienta === "resaltador") return trazo.grosor;
 	return trazo.grosor * (0.35 + 0.65 * presion);
 }
+
+/** Límites del control de grosor de cada herramienta, en puntos PDF. */
+export const LIMITES_GROSOR: Record<HerramientaTinta, { min: number; max: number; paso: number }> = {
+	boligrafo: { min: 0.5, max: 8, paso: 0.5 },
+	resaltador: { min: 4, max: 30, paso: 1 },
+};
