@@ -11,6 +11,7 @@ export interface AccionesBarra {
 	zoom(factor: number): void;
 	ajustarAncho(): void;
 	irAPagina(numero: number): void;
+	alternarTema(): void;
 }
 
 export interface EstadoBarra {
@@ -28,6 +29,7 @@ export interface EstadoBarra {
 	zoom: number;
 	pagina: number;
 	totalPaginas: number;
+	temaOscuro: boolean;
 }
 
 const HERRAMIENTAS: { id: Herramienta; icono: string; nombre: string }[] = [
@@ -45,12 +47,14 @@ export class BarraHerramientas {
 	private btnDeshacer: HTMLButtonElement;
 	private btnRehacer: HTMLButtonElement;
 	private btnGuardar: HTMLButtonElement;
+	private btnTema: HTMLButtonElement;
 	private zoomEl: HTMLElement;
 	private paginaEl: HTMLInputElement;
 	private totalEl: HTMLElement;
 
 	private pagina = 1;
 	private clavesColores = "";
+	private temaOscuro: boolean | null = null;
 
 	constructor(contenedor: HTMLElement, private acciones: AccionesBarra) {
 		const barra = contenedor.createDiv({ cls: "mp-barra" });
@@ -83,6 +87,9 @@ export class BarraHerramientas {
 		this.paginaEl.addEventListener("change", () => acciones.irAPagina(Number(this.paginaEl.value)));
 		this.totalEl = nav.createSpan({ cls: "mp-texto" });
 		this.boton(nav, "chevron-down", "Página siguiente", () => acciones.irAPagina(this.pagina + 1));
+
+		const vista = barra.createDiv({ cls: "mp-grupo" });
+		this.btnTema = this.boton(vista, "moon", "Cambiar a tema oscuro", () => acciones.alternarTema());
 	}
 
 	actualizar(e: EstadoBarra) {
@@ -108,6 +115,12 @@ export class BarraHerramientas {
 		if (document.activeElement !== this.paginaEl) this.paginaEl.value = String(e.pagina);
 		this.paginaEl.max = String(e.totalPaginas);
 		this.totalEl.setText(`/ ${e.totalPaginas}`);
+
+		if (this.temaOscuro !== e.temaOscuro) {
+			this.temaOscuro = e.temaOscuro;
+			setIcon(this.btnTema, e.temaOscuro ? "sun" : "moon");
+			this.btnTema.setAttr("aria-label", e.temaOscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+		}
 	}
 
 	/** Recrea las muestras de color solo si cambió la lista. */

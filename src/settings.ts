@@ -2,8 +2,14 @@ import { App, PluginSettingTab, Setting } from "obsidian";
 import { LIMITES_GROSOR } from "./ink/tipos";
 import type MiPlugin from "./main";
 
+/** "auto" sigue el tema de Obsidian. */
+export type TemaEditor = "auto" | "claro" | "oscuro";
+
 /** Ajustes que el plugin guarda en data.json. */
 export interface MiPluginSettings {
+	/** Tema del editor de PDF. */
+	temaEditor: TemaEditor;
+
 	/** Colores que aparecen en la barra (hexadecimal). */
 	coloresBoligrafo: string[];
 	coloresResaltador: string[];
@@ -23,6 +29,8 @@ export interface MiPluginSettings {
 }
 
 export const DEFAULT_SETTINGS: MiPluginSettings = {
+	temaEditor: "auto",
+
 	coloresBoligrafo: ["#1e1e1e", "#2563eb", "#dc2626", "#16a34a"],
 	coloresResaltador: ["#facc15", "#4ade80", "#f472b6", "#60a5fa"],
 	grosorBoligrafo: 1.5,
@@ -49,6 +57,17 @@ export class MiPluginSettingTab extends PluginSettingTab {
 
 	display(): void {
 		this.containerEl.empty();
+
+		this.titulo("Apariencia");
+		new Setting(this.containerEl)
+			.setName("Tema del editor")
+			.setDesc("Automático sigue el tema de Obsidian. También puedes cambiarlo con el botón sol/luna del editor.")
+			.addDropdown((d) =>
+				d
+					.addOptions({ auto: "Automático", claro: "Claro", oscuro: "Oscuro" })
+					.setValue(this.plugin.settings.temaEditor)
+					.onChange(async (v) => this.plugin.cambiarTema(v as TemaEditor))
+			);
 
 		this.titulo("Lápiz");
 		const { boligrafo, resaltador } = LIMITES_GROSOR;

@@ -1,10 +1,44 @@
-/* Estilos de Mi Plugin. Usan variables de Obsidian para respetar el tema. */
+/* Estilos de Mi Plugin.
+ * El editor tiene su propio tema claro u oscuro (clases .mp-claro / .mp-oscuro),
+ * independiente del de Obsidian cuando el usuario lo elige a mano. */
+
+/* ── Temas ─────────────────────────────────────────────────────────────── */
+
+.mp-editor.mp-claro {
+	--mp-fondo: #e9e9ec;
+	--mp-barra: #f7f7f8;
+	--mp-texto: #2b2b2e;
+	--mp-texto-suave: #6b6b72;
+	--mp-borde: #d4d4d8;
+	--mp-campo: #ffffff;
+	--mp-sombra-pagina: 0 1px 4px rgba(0, 0, 0, 0.25);
+	/* La página se muestra tal cual. */
+	--mp-filtro-pagina: none;
+}
+
+.mp-editor.mp-oscuro {
+	--mp-fondo: #121214;
+	--mp-barra: #1f1f23;
+	--mp-texto: #e6e6e9;
+	--mp-texto-suave: #a0a0a8;
+	--mp-borde: #34343a;
+	--mp-campo: #2a2a30;
+	--mp-sombra-pagina: 0 1px 6px rgba(0, 0, 0, 0.6);
+	/* Invierte la página y la tinta solo en pantalla: el blanco pasa a gris
+	 * oscuro y el texto negro a claro; hue-rotate mantiene los colores. El PDF
+	 * guardado no cambia. */
+	--mp-filtro-pagina: invert(0.88) hue-rotate(180deg);
+}
+
+/* ── Estructura ────────────────────────────────────────────────────────── */
 
 .mp-editor {
 	display: flex;
 	flex-direction: column;
 	padding: 0 !important;
 	overflow: hidden;
+	color: var(--mp-texto);
+	background: var(--mp-fondo);
 }
 
 /* ── Barra de herramientas ─────────────────────────────────────────────── */
@@ -15,8 +49,8 @@
 	align-items: center;
 	gap: 4px 12px;
 	padding: 6px 8px;
-	border-bottom: 1px solid var(--background-modifier-border);
-	background: var(--background-secondary);
+	border-bottom: 1px solid var(--mp-borde);
+	background: var(--mp-barra);
 	user-select: none;
 }
 
@@ -31,25 +65,26 @@
 }
 
 /* Objetivos táctiles de al menos 44 px (constitución, punto 2). */
-.mp-boton {
+.mp-editor .mp-boton {
 	min-width: 44px;
 	min-height: 44px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	color: var(--mp-texto);
 }
 
-.mp-boton.is-active {
+.mp-editor .mp-boton.is-active {
 	background: var(--interactive-accent);
 	color: var(--text-on-accent);
 }
 
-.mp-boton:disabled {
+.mp-editor .mp-boton:disabled {
 	opacity: 0.35;
 }
 
-.mp-boton.mp-sin-guardar {
-	color: var(--text-accent);
+.mp-editor .mp-boton.mp-sin-guardar {
+	color: var(--interactive-accent);
 }
 
 .mp-color {
@@ -58,7 +93,7 @@
 	margin: 7px 3px;
 	padding: 0;
 	border-radius: 50%;
-	border: 2px solid var(--background-modifier-border);
+	border: 2px solid var(--mp-borde);
 	background: var(--mp-color) !important;
 	box-shadow: none;
 }
@@ -72,16 +107,19 @@
 	width: 110px;
 }
 
-.mp-pagina-num {
+.mp-editor .mp-pagina-num {
 	width: 3.5em;
 	text-align: center;
+	color: var(--mp-texto);
+	background: var(--mp-campo);
+	border-color: var(--mp-borde);
 }
 
 .mp-texto {
 	min-width: 3em;
 	text-align: center;
 	font-size: var(--font-ui-small);
-	color: var(--text-muted);
+	color: var(--mp-texto-suave);
 }
 
 /* ── Documento ─────────────────────────────────────────────────────────── */
@@ -90,12 +128,12 @@
 	position: relative;
 	flex: 1;
 	overflow: auto;
-	background: var(--background-primary-alt);
+	background: var(--mp-fondo);
 	/* El plugin gestiona el desplazamiento y el zoom con los dedos. */
 	touch-action: none;
 	overscroll-behavior: contain;
-	-webkit-user-select: none;
 	user-select: none;
+	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 }
 
@@ -114,7 +152,8 @@
 	position: relative;
 	flex: none;
 	background: #ffffff;
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+	box-shadow: var(--mp-sombra-pagina);
+	filter: var(--mp-filtro-pagina);
 }
 
 .mp-pagina canvas {

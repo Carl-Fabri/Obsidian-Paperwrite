@@ -106,6 +106,7 @@ export class EditorPdfView extends FileView {
 				this.cambiarEscala(this.paginas.escalaAjustada());
 			},
 			irAPagina: (n) => this.irAPagina(n),
+			alternarTema: () => void this.plugin.cambiarTema(this.plugin.temaOscuro() ? "claro" : "oscuro"),
 		});
 
 		this.contenedor = this.contentEl.createDiv({ cls: "mp-contenedor" });
@@ -135,7 +136,9 @@ export class EditorPdfView extends FileView {
 		);
 
 		this.registerDomEvent(this.contenedor, "scroll", () => this.detectarPaginaActual());
-		this.actualizarBarra();
+		// En modo automático, seguir los cambios de tema de Obsidian.
+		this.registerEvent(this.app.workspace.on("css-change", () => this.aplicarTema()));
+		this.aplicarTema();
 	}
 
 	async onClose() {
@@ -162,6 +165,16 @@ export class EditorPdfView extends FileView {
 	async onUnloadFile(file: TFile) {
 		await this.confirmarCambios(file);
 		await this.cerrarDocumento();
+	}
+
+	// ── Tema ──────────────────────────────────────────────────────────────────
+
+	/** Aplica el tema claro u oscuro a la barra, el fondo y las páginas. */
+	aplicarTema() {
+		const oscuro = this.plugin.temaOscuro();
+		this.contentEl.toggleClass("mp-oscuro", oscuro);
+		this.contentEl.toggleClass("mp-claro", !oscuro);
+		this.actualizarBarra();
 	}
 
 	// ── Documento ─────────────────────────────────────────────────────────────
@@ -407,6 +420,7 @@ export class EditorPdfView extends FileView {
 			zoom: this.paginas?.escala ?? 1,
 			pagina: this.paginaActual,
 			totalPaginas: this.paginas?.paginas.length ?? 0,
+			temaOscuro: this.plugin.temaOscuro(),
 		});
 	}
 }

@@ -1,5 +1,5 @@
 import { normalizePath, Plugin, TFile } from "obsidian";
-import { DEFAULT_SETTINGS, MiPluginSettings, MiPluginSettingTab } from "./settings";
+import { DEFAULT_SETTINGS, MiPluginSettings, MiPluginSettingTab, TemaEditor } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
 import { SelectorPdfModal } from "./vistas/modales";
 
@@ -33,6 +33,11 @@ export default class MiPlugin extends Plugin {
 		this.comandoDeEditor("guardar-pdf", "Guardar los trazos en el PDF", (v) => void v.guardar());
 		this.comandoDeEditor("deshacer-trazo", "Deshacer trazo", (v) => v.deshacer());
 		this.comandoDeEditor("rehacer-trazo", "Rehacer trazo", (v) => v.rehacer());
+		this.addCommand({
+			id: "alternar-tema-editor",
+			name: "Alternar tema claro/oscuro del editor",
+			callback: () => void this.cambiarTema(this.temaOscuro() ? "claro" : "oscuro"),
+		});
 
 		// Opción "Editar con lápiz" en el menú contextual de los PDF.
 		this.registerEvent(
@@ -63,6 +68,19 @@ export default class MiPlugin extends Plugin {
 		}
 		const hoja = this.app.workspace.getLeaf("tab");
 		await hoja.setViewState({ type: VISTA_EDITOR_PDF, state: { file: archivo.path }, active: true });
+	}
+
+	/** Tema efectivo del editor: en "auto" sigue el tema de Obsidian. */
+	temaOscuro(): boolean {
+		const tema = this.settings.temaEditor;
+		return tema === "auto" ? document.body.hasClass("theme-dark") : tema === "oscuro";
+	}
+
+	/** Guarda el tema elegido y lo aplica a todos los editores abiertos. */
+	async cambiarTema(tema: TemaEditor) {
+		this.settings.temaEditor = tema;
+		await this.saveSettings();
+		for (const v of this.editoresAbiertos()) v.aplicarTema();
 	}
 
 	/** Copia el PDF original a <carpeta del plugin>/copias antes de sobrescribirlo. */
