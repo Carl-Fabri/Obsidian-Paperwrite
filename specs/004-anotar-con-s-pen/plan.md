@@ -21,6 +21,12 @@
 5. Se detienen `touchstart/touchmove` para que Obsidian móvil no abra las barras laterales con el gesto.
 6. Botón lateral del S Pen (`button 2` / `buttons & 2`) o extremo borrador (`button 5` / `buttons & 32`) → borrador temporal.
 
+## Grosor y borrador
+- `LIMITES_GROSOR` y `LIMITES_BORRADOR` (en `ink/tipos.ts`) definen mínimos, máximos, paso y tamaños rápidos. La barra usa un único control de tamaño que cambia según la herramienta.
+- El historial guarda cambios como "quitar estos trazos y añadir estos" (`reemplazar`), así un borrado parcial (un trazo pasa a ser varios trozos) se deshace en un paso.
+- `borrarDeTrazo` (en `ink/dibujo.ts`) añade puntos intermedios a los tramos largos y corta el trazo donde el borrador lo toca; en modo Trazo devuelve una lista vacía.
+- El radio del borrador está en píxeles de pantalla, así se siente igual con cualquier zoom.
+
 ## Tema claro/oscuro
 - Clases `mp-claro` / `mp-oscuro` en el editor con variables CSS propias (`--mp-fondo`, `--mp-barra`, `--mp-texto`…), para no depender del tema de Obsidian cuando el usuario lo fija a mano.
 - En oscuro, cada página (PDF + tinta) recibe `filter: invert(0.88) hue-rotate(180deg)`: el papel blanco pasa a gris oscuro y el texto negro a claro, conservando los tonos. Es solo visual; los datos y el PDF guardado no cambian.

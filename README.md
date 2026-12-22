@@ -18,7 +18,8 @@ Primera versión del editor (spec 004):
 - ✋ **Rechazo de palma**: solo el lápiz dibuja; los toques grandes, los que ocurren con el lápiz apoyado o cerca de la pantalla, o justo después de usarlo, se ignoran.
 - 👆 Un dedo desplaza, dos dedos hacen zoom. También hay botones de zoom y "ajustar al ancho".
 - 📑 **Navegación por páginas**: anterior/siguiente, número de página y teclas RePág/AvPág.
-- ✏️ Bolígrafo con presión, resaltador y borrador por trazo (también con el botón lateral del S Pen).
+- ✏️ Bolígrafo con presión y resaltador. **Grosor desde la barra** con tres tamaños rápidos y un deslizador; el último grosor se recuerda.
+- 🧽 **Borrador** en dos modos: *Parcial* (borra solo la parte que tocas) o *Trazo* (borra el trazo completo), con tamaño ajustable y un círculo guía. También funciona con el botón lateral del S Pen.
 - ↩️ Deshacer y rehacer (`Ctrl/Cmd + Z`, `Ctrl/Cmd + Shift + Z`).
 - 🌗 **Tema claro u oscuro** con el botón sol/luna de la barra (o automático, siguiendo a Obsidian). El modo oscuro solo cambia cómo se ve; el PDF guardado conserva sus colores.
 - 💾 Guardar (`Ctrl/Cmd + S`): los trazos se dibujan dentro del PDF y se guarda antes una copia de seguridad del original.
@@ -102,6 +103,8 @@ Esto actualiza `manifest.json` y `versions.json`. Después crea un release en Gi
 | Tema del editor | Automático, claro u oscuro | Automático |
 | Grosor del bolígrafo / resaltador | Grosor inicial de cada herramienta | 1,5 / 12 pt |
 | Colores del bolígrafo / resaltador | Colores que aparecen en la barra | 4 colores cada uno |
+| Modo del borrador | Parcial o trazo completo | Parcial |
+| Tamaño del borrador | Radio en píxeles de pantalla | 14 px |
 | Tiempo de bloqueo tras usar el lápiz | Durante cuánto se ignoran los toques después del lápiz | 500 ms |
 | Tamaño mínimo de la palma | Contactos más grandes se ignoran | 40 px |
 | Dibujar con el dedo | Para usar el editor sin lápiz | Desactivado |
