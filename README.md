@@ -1,32 +1,63 @@
 # Mi Plugin para Obsidian
 
-> Nombre provisional. Se definirá junto con el diseño de las funciones del plugin.
+> Nombre provisional. Se definirá más adelante.
 
-Plugin para [Obsidian](https://obsidian.md) escrito en TypeScript. Esta es la base inicial del proyecto: estructura, compilación, comando de ejemplo y pestaña de ajustes. Las funciones propias del plugin se diseñarán en las siguientes etapas.
+Plugin para [Obsidian](https://obsidian.md), escrito en TypeScript, para **crear y editar documentos PDF dentro de tu bóveda y anotarlos a mano con lápiz**. Está pensado sobre todo para usarse en una tablet **Samsung Galaxy Tab S FE con S Pen**, aunque también funcionará en escritorio con ratón o tableta gráfica.
+
+La idea es tener en Obsidian un "cuaderno PDF": documentos con páginas que puedes crear desde cero, reorganizar y escribir encima con el lápiz, sin salir de tus notas.
+
+## Estado
+
+🚧 **En diseño.** Ya existe la base técnica (compilación, ajustes y comando de ejemplo). Las funciones de PDF se están especificando con *Spec-Driven Development* en la carpeta [`specs/`](specs/).
 
 ## Características
 
-Base actual:
+Primera versión del editor (spec 004):
 
-- ⚙️ **Pestaña de ajustes** en *Ajustes → Mi Plugin*, con opciones que se guardan automáticamente.
-- 🧩 **Comando de ejemplo** disponible desde la paleta de comandos (`Ctrl/Cmd + P` → "Mi Plugin: Mostrar saludo").
-- ✨ **Icono en la barra lateral** para acceder rápido a la acción principal.
-- 🐞 **Modo depuración** opcional que escribe mensajes en la consola de desarrollador.
-- 📱 Compatible con escritorio y móvil.
+- 🖊️ **Editor con lápiz** en su propia pestaña de Obsidian: abre cualquier PDF de la bóveda con el botón de la barra lateral, la paleta de comandos o *clic derecho → Editar con lápiz*.
+- ✋ **Rechazo de palma**: solo el lápiz dibuja; los toques grandes, los que ocurren con el lápiz apoyado o cerca de la pantalla, o justo después de usarlo, se ignoran.
+- 👆 Un dedo desplaza, dos dedos hacen zoom. También hay botones de zoom y "ajustar al ancho".
+- 📑 **Navegación por páginas**: anterior/siguiente, número de página y teclas RePág/AvPág.
+- ✏️ Bolígrafo con presión, resaltador y borrador por trazo (también con el botón lateral del S Pen).
+- ↩️ Deshacer y rehacer (`Ctrl/Cmd + Z`, `Ctrl/Cmd + Shift + Z`).
+- 🌗 **Tema claro u oscuro** con el botón sol/luna de la barra (o automático, siguiendo a Obsidian). El modo oscuro solo cambia cómo se ve; el PDF guardado conserva sus colores.
+- 💾 Guardar (`Ctrl/Cmd + S`): los trazos se dibujan dentro del PDF y se guarda antes una copia de seguridad del original.
 
-Planificadas (por definir):
+Planificadas:
 
-- [ ] Función principal del plugin
-- [ ] Vistas o paneles propios
-- [ ] Ajustes específicos de cada función
+- 📄 **Crear PDF** desde Obsidian con páginas en blanco, con líneas o cuadrícula, en tamaños A4, Carta, etc.
+- 📑 **Gestionar páginas**: añadir, eliminar, duplicar y reordenar páginas.
+- ✍️ Anotaciones editables después de guardar.
+- 🔗 **Integración con tus notas**: enlazar y abrir los PDF desde las notas de Obsidian.
+
+Base:
+
+- ⚙️ Pestaña de ajustes en *Ajustes → Mi Plugin*.
+- 📱 Compatible con escritorio y móvil (Android).
+
+## Desarrollo guiado por especificaciones (SDD)
+
+Este proyecto sigue *Spec-Driven Development*: primero se escribe la especificación de cada función, después el plan técnico, después las tareas y, por último, el código.
+
+- [`specs/constitucion.md`](specs/constitucion.md): principios y reglas que no se negocian.
+- [`specs/vision.md`](specs/vision.md): qué es el producto, para quién y qué no es.
+- [`specs/arquitectura.md`](specs/arquitectura.md): cómo está construido.
+- [`specs/README.md`](specs/README.md): cómo funciona el proceso y el índice de especificaciones.
+- [`AGENTS.md`](AGENTS.md): guía para cualquier IA que trabaje en el proyecto.
 
 ## Estructura del proyecto
 
 ```
 ObsidianProy/
+├── AGENTS.md            # Contexto para asistentes de IA (fuente principal)
+├── CLAUDE.md / GEMINI.md / .github/copilot-instructions.md  # Apuntan a AGENTS.md
+├── specs/               # Especificaciones (SDD)
 ├── src/
 │   ├── main.ts          # Punto de entrada del plugin
-│   └── settings.ts      # Ajustes y pestaña de configuración
+│   ├── settings.ts      # Ajustes y pestaña de configuración
+│   ├── ink/             # Lápiz: entrada, rechazo de palma, trazos, historial
+│   ├── pdf/             # Abrir (pdf.js) y guardar (pdf-lib)
+│   └── vistas/          # Editor, páginas, barra de herramientas, modales
 ├── manifest.json        # Metadatos que lee Obsidian
 ├── versions.json        # Versión mínima de Obsidian por versión del plugin
 ├── styles.css           # Estilos del plugin
@@ -54,7 +85,7 @@ npm run build     # Comprueba tipos y genera main.js optimizado
 4. En Obsidian, ve a *Ajustes → Plugins de la comunidad* y activa **Mi Plugin**.
 5. Tras cada cambio, recarga Obsidian (`Ctrl/Cmd + R`) o usa el plugin *Hot Reload*.
 
-Los archivos que necesita Obsidian son `main.js`, `manifest.json` y `styles.css`.
+Para probar en la tablet, sincroniza la bóveda (Obsidian Sync, Syncthing, etc.) incluyendo `main.js`, `manifest.json` y `styles.css` dentro de `.obsidian/plugins/mi-plugin/`.
 
 ### Publicar una nueva versión
 
@@ -68,9 +99,13 @@ Esto actualiza `manifest.json` y `versions.json`. Después crea un release en Gi
 
 | Ajuste | Descripción | Valor por defecto |
 | --- | --- | --- |
-| Habilitar plugin | Activa o desactiva las funciones del plugin | Activado |
-| Texto de ejemplo | Texto que muestra el comando de ejemplo | "Hola desde Mi Plugin" |
-| Modo depuración | Muestra mensajes en la consola | Desactivado |
+| Tema del editor | Automático, claro u oscuro | Automático |
+| Grosor del bolígrafo / resaltador | Grosor inicial de cada herramienta | 1,5 / 12 pt |
+| Colores del bolígrafo / resaltador | Colores que aparecen en la barra | 4 colores cada uno |
+| Tiempo de bloqueo tras usar el lápiz | Durante cuánto se ignoran los toques después del lápiz | 500 ms |
+| Tamaño mínimo de la palma | Contactos más grandes se ignoran | 40 px |
+| Dibujar con el dedo | Para usar el editor sin lápiz | Desactivado |
+| Copia de seguridad antes de guardar | Copia el original en la carpeta del plugin (`copias/`) | Activado |
 
 ## Licencia
 
