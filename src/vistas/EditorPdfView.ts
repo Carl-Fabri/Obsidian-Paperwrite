@@ -8,6 +8,7 @@ import { Herramienta, HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, PuntoT
 import { incrustarTrazos } from "../pdf/guardar";
 import { abrirPdf, DocumentoPdf } from "../pdf/pdfjs";
 import { BarraHerramientas } from "./barra";
+import { OpcionRueda, RuedaHerramientas } from "./rueda";
 import { CambiosSinGuardarModal } from "./modales";
 import { GestorPaginas, limitar, Pagina, SEPARACION_PAGINAS } from "./paginas";
 
@@ -32,6 +33,9 @@ export class EditorPdfView extends FileView {
 
 	private historial = new HistorialTrazos();
 	private herramienta: Herramienta = "boligrafo";
+	/** Herramienta a la que vuelve la pulsación corta del botón del lápiz. */
+	private herramientaAnterior: HerramientaTinta = "boligrafo";
+	private rueda!: RuedaHerramientas;
 	private colores: Record<HerramientaTinta, string>;
 	private grosores: Record<HerramientaTinta, number>;
 	/** Trazo que se está dibujando, o null si no hay ninguno o se está borrando. */
@@ -92,11 +96,7 @@ export class EditorPdfView extends FileView {
 		this.contentEl.addClass("mp-editor");
 
 		this.barra = new BarraHerramientas(this.contentEl, {
-			elegirHerramienta: (h) => {
-				this.herramienta = h;
-				if (h !== "borrador") this.ocultarCursorBorrador();
-				this.actualizarBarra();
-			},
+			elegirHerramienta: (h) => this.elegirHerramienta(h),
 			elegirColor: (c) => this.elegirColor(c),
 			agregarColor: (c) => {
 				if (this.herramienta === "borrador") return;
@@ -133,12 +133,15 @@ export class EditorPdfView extends FileView {
 		this.contenedor = this.contentEl.createDiv({ cls: "mp-contenedor" });
 		const lienzo = this.contenedor.createDiv({ cls: "mp-lienzo" });
 		this.cursorBorrador = this.contenedor.createDiv({ cls: "mp-cursor-borrador mp-oculto" });
+		this.rueda = new RuedaHerramientas(this.contentEl);
 		this.paginas = new GestorPaginas(this.contenedor, lienzo, (p) => this.dibujarTinta(p));
 
 		const s = this.plugin.settings;
 		new EnrutadorEntrada(
 			this.contenedor,
 			{
+				accionBoton: () => s.accionBotonLapiz,
+				pulsacionLarga: () => s.pulsacionLargaMs,
 				retrasoPalma: () => s.retrasoPalma,
 				tamanoPalma: () => s.tamanoPalma,
 				dibujarConDedo: () => s.dibujarConDedo,
@@ -153,6 +156,11 @@ export class EditorPdfView extends FileView {
 				},
 				pellizcar: (factor, cx, cy) => this.cambiarEscala(this.paginas.escala * factor, cx, cy, 250),
 				finPellizco: () => this.paginas.programarRender(),
+				botonCorto: () => this.alternarBorrador(),
+				botonLargo: (x, y) => this.abrirRueda(x, y),
+				botonMovido: (x, y) => this.rueda.resaltarEn(x, y),
+				// Si se suelta sin apuntar a ninguna opción, la rueda queda abierta para tocarla.
+				botonSoltado: () => void this.rueda.confirmar(),
 			},
 			this
 		);
@@ -166,6 +174,7 @@ export class EditorPdfView extends FileView {
 	}
 
 	async onClose() {
+		this.rueda?.cerrar();
 		if (this.file) await this.confirmarCambios(this.file);
 		await this.cerrarDocumento();
 		this.contentEl.empty();
@@ -333,6 +342,11 @@ export class EditorPdfView extends FileView {
 
 	private inicioTrazo(e: PointerEvent, borrar: boolean): boolean {
 		if (this.guardando) return false;
+		// Tocar la página con la rueda abierta solo la cierra.
+		if (this.rueda.abierta) {
+			this.rueda.cerrar();
+			return false;
+		}
 		const p = this.paginas.paginaDe(e.target);
 		if (!p) return false;
 		this.paginaTrazo = p;
@@ -444,6 +458,46 @@ export class EditorPdfView extends FileView {
 
 	private ocultarCursorBorrador() {
 		this.cursorBorrador?.addClass("mp-oculto");
+	}
+
+	elegirHerramienta(h: Herramienta) {
+		if (h !== "borrador") this.herramientaAnterior = h;
+		this.herramienta = h;
+		if (h !== "borrador") this.ocultarCursorBorrador();
+		this.actualizarBarra();
+	}
+
+	/** Pulsación corta del botón del lápiz: pasa al borrador o vuelve a la herramienta anterior. */
+	private alternarBorrador() {
+		this.elegirHerramienta(this.herramienta === "borrador" ? this.herramientaAnterior : "borrador");
+	}
+
+	/** Abre la rueda de herramientas en (x, y) de pantalla; sin coordenadas, en el centro. */
+	abrirRueda(x?: number, y?: number) {
+		const rect = this.contenedor.getBoundingClientRect();
+		const tinta: HerramientaTinta = this.herramienta === "borrador" ? this.herramientaAnterior : this.herramienta;
+		const h = this.herramienta;
+		const acciones: OpcionRueda[] = [
+			{ nombre: "Bolígrafo", icono: "pen", activa: h === "boligrafo", accion: () => this.elegirHerramienta("boligrafo") },
+			{ nombre: "Resaltador", icono: "highlighter", activa: h === "resaltador", accion: () => this.elegirHerramienta("resaltador") },
+			{ nombre: "Borrador", icono: "eraser", activa: h === "borrador", accion: () => this.elegirHerramienta("borrador") },
+			{ nombre: "Deshacer", icono: "undo-2", accion: () => this.deshacer() },
+			{ nombre: "Rehacer", icono: "redo-2", accion: () => this.rehacer() },
+			{ nombre: "Guardar", icono: "save", accion: () => void this.guardar() },
+		];
+		const colores: OpcionRueda[] = this.plugin.coloresDe(tinta).predeterminados.map((color) => ({
+			nombre: color,
+			icono: null,
+			color,
+			activa: color.toLowerCase() === this.colores[tinta].toLowerCase(),
+			accion: () => {
+				// Elegir un color desde el borrador vuelve a la herramienta de tinta.
+				if (this.herramienta === "borrador") this.elegirHerramienta(tinta);
+				this.elegirColor(color);
+			},
+		}));
+		this.ocultarCursorBorrador();
+		this.rueda.abrir(x ?? rect.left + rect.width / 2, y ?? rect.top + rect.height / 2, acciones, colores);
 	}
 
 	/** Cambia el color de la herramienta actual y lo recuerda para la próxima vez. */

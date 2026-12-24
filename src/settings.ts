@@ -1,4 +1,5 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
+import type { AccionBotonLapiz } from "./ink/entrada";
 import { HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, ModoBorrador } from "./ink/tipos";
 import type MiPlugin from "./main";
 
@@ -30,6 +31,11 @@ export interface MiPluginSettings {
 	/** Radio del borrador en píxeles de pantalla. */
 	radioBorrador: number;
 
+	/** Qué hace el botón lateral del lápiz. */
+	accionBotonLapiz: AccionBotonLapiz;
+	/** Milisegundos para que una pulsación del botón cuente como larga. */
+	pulsacionLargaMs: number;
+
 	/** Milisegundos tras usar el lápiz durante los que se ignoran los toques. */
 	retrasoPalma: number;
 	/** Tamaño de contacto (px) a partir del cual un toque se trata como palma. */
@@ -58,6 +64,9 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 
 	modoBorrador: "parcial",
 	radioBorrador: 14,
+
+	accionBotonLapiz: "rueda",
+	pulsacionLargaMs: 400,
 
 	retrasoPalma: 500,
 	tamanoPalma: 40,
@@ -116,6 +125,31 @@ export class MiPluginSettingTab extends PluginSettingTab {
 		this.personalizados("boligrafo", "Colores personalizados del bolígrafo");
 		this.colores("coloresResaltador", "Colores del resaltador");
 		this.personalizados("resaltador", "Colores personalizados del resaltador");
+
+		this.titulo("Botón del lápiz");
+		new Setting(this.containerEl)
+			.setName("Acción del botón lateral")
+			.setDesc(
+				"Si al pulsar el botón se abre el menú Air Command de Samsung, desactívalo en Ajustes de Android → Funciones avanzadas → S Pen."
+			)
+			.addDropdown((d) =>
+				d
+					.addOptions({
+						rueda: "Corta: borrador · Larga: rueda de herramientas",
+						mantener: "Borrar mientras se mantiene pulsado",
+						ninguna: "Ninguna",
+					})
+					.setValue(this.plugin.settings.accionBotonLapiz)
+					.onChange(async (v) => this.guardar("accionBotonLapiz", v as AccionBotonLapiz))
+			);
+		this.deslizador(
+			"pulsacionLargaMs",
+			"Duración de la pulsación larga",
+			"Milisegundos que hay que mantener el botón para abrir la rueda.",
+			200,
+			1000,
+			50
+		);
 
 		this.titulo("Borrador");
 		new Setting(this.containerEl)

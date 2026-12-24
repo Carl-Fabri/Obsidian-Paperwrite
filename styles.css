@@ -33,6 +33,7 @@
 /* ── Estructura ────────────────────────────────────────────────────────── */
 
 .mp-editor {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	padding: 0 !important;
@@ -248,4 +249,78 @@
 .mp-error {
 	padding: 2em;
 	color: var(--text-error);
+}
+
+/* ── Rueda de herramientas (botón del lápiz) ───────────────────────────── */
+
+.mp-rueda {
+	position: absolute;
+	z-index: 10;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--mp-barra) 92%, transparent);
+	border: 1px solid var(--mp-borde);
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+	animation: mp-rueda-entrada 120ms ease-out;
+}
+
+@keyframes mp-rueda-entrada {
+	from {
+		transform: scale(0.85);
+		opacity: 0;
+	}
+}
+
+.mp-rueda-centro {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 12px;
+	height: 12px;
+	transform: translate(-50%, -50%);
+	border-radius: 50%;
+	background: var(--mp-borde);
+}
+
+.mp-rueda-opcion,
+.mp-rueda-color {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	border-radius: 50%;
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: none;
+	transition: transform 80ms ease-out;
+}
+
+.mp-rueda-opcion {
+	width: 48px;
+	height: 48px;
+	color: var(--mp-texto);
+	background: var(--mp-campo);
+	border: 1px solid var(--mp-borde);
+}
+
+.mp-rueda-opcion.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.mp-rueda-color {
+	width: 28px;
+	height: 28px;
+	background: var(--mp-color) !important;
+	border: 2px solid var(--mp-borde);
+}
+
+.mp-rueda-color.is-active {
+	outline: 3px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+
+.mp-rueda .is-resaltada {
+	transform: translate(-50%, -50%) scale(1.2);
+	outline: 3px solid var(--interactive-accent);
+	outline-offset: 1px;
 }
