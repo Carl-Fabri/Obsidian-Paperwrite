@@ -42,7 +42,8 @@ export default class MiPlugin extends Plugin {
 		this.comandoDeEditor("guardar-pdf", "Guardar los trazos en el PDF", (v) => void v.guardar());
 		this.comandoDeEditor("deshacer-trazo", "Deshacer trazo", (v) => v.deshacer());
 		this.comandoDeEditor("rehacer-trazo", "Rehacer trazo", (v) => v.rehacer());
-		this.comandoDeEditor("insertar-pagina", "Insertar una página en blanco después de la actual", (v) => void v.insertarPagina("blanco"));
+		this.comandoDeEditor("insertar-pagina", "Insertar una página después de la actual", (v) => void v.insertarPagina("despues"));
+		this.comandoDeEditor("insertar-pagina-antes", "Insertar una página antes de la actual", (v) => void v.insertarPagina("antes"));
 		this.comandoDeEditor("abrir-rueda", "Mostrar la rueda de herramientas", (v) => v.abrirRueda());
 		this.addCommand({
 			id: "alternar-tema-editor",

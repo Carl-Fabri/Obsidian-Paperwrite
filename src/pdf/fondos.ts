@@ -1,4 +1,4 @@
-import { PDFDocument, PDFPage, rgb } from "pdf-lib";
+import { PDFDocument, PDFName, PDFPage, rgb } from "pdf-lib";
 
 /** Fondos de página disponibles. */
 export type FondoPagina = "blanco" | "rayado" | "puntos" | "cuadricula";
@@ -9,6 +9,12 @@ export const NOMBRES_FONDO: Record<FondoPagina, string> = {
 	puntos: "Puntos",
 	cuadricula: "Cuadrícula",
 };
+
+/**
+ * Clave propia que se guarda en cada página con su tipo de hoja, para que al
+ * insertar páginas se use el mismo fondo. Los lectores de PDF la ignoran.
+ */
+const CLAVE_FONDO = PDFName.of("MiPluginFondo");
 
 /** Un milímetro en puntos PDF. */
 export const MM = 72 / 25.4;
@@ -36,7 +42,31 @@ const MARGEN_IZQUIERDO = 25 * MM;
 export function anadirPagina(doc: PDFDocument, ancho: number, alto: number, fondo: FondoPagina, indice?: number): PDFPage {
 	const pagina = indice === undefined ? doc.addPage([ancho, alto]) : doc.insertPage(indice, [ancho, alto]);
 	dibujarFondo(pagina, fondo);
+	pagina.node.set(CLAVE_FONDO, PDFName.of(fondo));
 	return pagina;
+}
+
+/** Tipo de hoja guardado en la página, o null si no tiene (portada o PDF de otro programa). */
+function fondoDe(pagina: PDFPage): FondoPagina | null {
+	const valor = pagina.node.get(CLAVE_FONDO);
+	if (!(valor instanceof PDFName)) return null;
+	const nombre = valor.decodeText();
+	return nombre in NOMBRES_FONDO ? (nombre as FondoPagina) : null;
+}
+
+/**
+ * Tipo de hoja para una página nueva junto a `indice`: el de esa página, si no
+ * el de la página más cercana que lo tenga, y si ninguna lo tiene, en blanco.
+ */
+function fondoCercano(doc: PDFDocument, indice: number): FondoPagina {
+	const paginas = doc.getPages();
+	for (let d = 0; d < paginas.length; d++) {
+		for (const i of [indice + d, indice - d]) {
+			const fondo = i >= 0 && i < paginas.length ? fondoDe(paginas[i]) : null;
+			if (fondo) return fondo;
+		}
+	}
+	return "blanco";
 }
 
 /** Dibuja el fondo como gráficos vectoriales, para que se vea en cualquier lector. */
@@ -83,17 +113,15 @@ function margenCentrado(largo: number, paso: number): number {
 	return resto / 2 || paso;
 }
 
-/** Inserta una página con fondo después de `despuesDe` (índice desde 0) y devuelve el PDF nuevo. */
-export async function insertarPagina(
-	bytes: ArrayBuffer,
-	despuesDe: number,
-	fondo: FondoPagina
-): Promise<ArrayBuffer> {
+/**
+ * Inserta una página en la posición `indice` (desde 0), junto a la página
+ * `referencia`, con su mismo tamaño y tipo de hoja. Devuelve el PDF nuevo.
+ */
+export async function insertarPagina(bytes: ArrayBuffer, referencia: number, indice: number): Promise<ArrayBuffer> {
 	const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
-	// Mismo tamaño que la página de referencia.
-	const referencia = doc.getPage(Math.min(despuesDe, doc.getPageCount() - 1));
-	const { width, height } = referencia.getSize();
-	anadirPagina(doc, width, height, fondo, despuesDe + 1);
+	const ref = Math.min(Math.max(referencia, 0), doc.getPageCount() - 1);
+	const { width, height } = doc.getPage(ref).getSize();
+	anadirPagina(doc, width, height, fondoCercano(doc, ref), indice);
 	return aArrayBuffer(await doc.save());
 }
 

@@ -5,7 +5,7 @@ import { EnrutadorEntrada } from "../ink/entrada";
 import { HistorialTrazos } from "../ink/historial";
 import { SuavizadorTrazo } from "../ink/suavizado";
 import { Herramienta, HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, PuntoTrazo, Trazo } from "../ink/tipos";
-import { aArrayBuffer, eliminarPagina, FondoPagina, insertarPagina, NOMBRES_FONDO } from "../pdf/fondos";
+import { aArrayBuffer, eliminarPagina, insertarPagina } from "../pdf/fondos";
 import { incrustarTrazos } from "../pdf/guardar";
 import { abrirPdf, DocumentoPdf } from "../pdf/pdfjs";
 import { BarraHerramientas } from "./barra";
@@ -567,19 +567,24 @@ export class EditorPdfView extends FileView {
 	// ── Páginas ───────────────────────────────────────────────────────────────
 
 	private menuPaginas(e: MouseEvent) {
+		const n = this.paginaActual;
 		const menu = new Menu();
-		for (const fondo of Object.keys(NOMBRES_FONDO) as FondoPagina[]) {
-			menu.addItem((i) =>
-				i
-					.setTitle(`Insertar página: ${NOMBRES_FONDO[fondo].toLowerCase()}`)
-					.setIcon("file-plus-2")
-					.onClick(() => void this.insertarPagina(fondo))
-			);
-		}
+		menu.addItem((i) =>
+			i
+				.setTitle(`Insertar página antes de la ${n}`)
+				.setIcon("arrow-up-to-line")
+				.onClick(() => void this.insertarPagina("antes"))
+		);
+		menu.addItem((i) =>
+			i
+				.setTitle(`Insertar página después de la ${n}`)
+				.setIcon("arrow-down-to-line")
+				.onClick(() => void this.insertarPagina("despues"))
+		);
 		menu.addSeparator();
 		menu.addItem((i) =>
 			i
-				.setTitle(`Eliminar la página ${this.paginaActual}`)
+				.setTitle(`Eliminar la página ${n}`)
 				.setIcon("trash-2")
 				.setWarning(true)
 				.onClick(() => void this.eliminarPaginaActual())
@@ -587,16 +592,20 @@ export class EditorPdfView extends FileView {
 		menu.showAtMouseEvent(e);
 	}
 
-	/** Inserta una página nueva después de la actual. Se escribe en el archivo al guardar. */
-	async insertarPagina(fondo: FondoPagina) {
+	/**
+	 * Inserta una página antes o después de la actual, con el mismo tipo de hoja
+	 * que eligió al crear el PDF. Se escribe en el archivo al guardar.
+	 */
+	async insertarPagina(donde: "antes" | "despues") {
 		if (!this.bytes || this.guardando) return;
 		try {
-			const despuesDe = this.paginaActual - 1;
-			const nuevos = await insertarPagina(this.bytes, despuesDe, fondo);
-			this.historial.desplazarPaginas(despuesDe + 1, 1);
+			const actual = this.paginaActual - 1;
+			const indice = donde === "antes" ? actual : actual + 1;
+			const nuevos = await insertarPagina(this.bytes, actual, indice);
+			this.historial.desplazarPaginas(indice, 1);
 			this.paginasModificadas = true;
 			await this.cargarBytes(nuevos, true, true);
-			this.irAPagina(despuesDe + 2);
+			this.irAPagina(indice + 1);
 		} catch (err) {
 			console.error(err);
 			new Notice(`No se pudo insertar la página: ${mensaje(err)}`);
