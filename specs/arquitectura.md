@@ -58,7 +58,9 @@ src/
 | --- | --- | --- |
 | 2026-12-20 | TypeScript + esbuild, base del plugin oficial de ejemplo | Aceptada |
 | 2026-12-20 | Compatible con móvil desde el inicio | Aceptada |
-| 2026-12-21 | Editor en una `FileView` propia (`mi-plugin-editor-pdf`) que no reemplaza al visor PDF de Obsidian | Aceptada |
+| 2026-12-21 | Editor en una `FileView` propia (`mi-plugin-editor-pdf`) que no reemplaza al visor PDF de Obsidian | Sustituida el 2026-12-24 |
+| 2026-12-24 | El editor es la vista predeterminada de `.pdf` mediante `app.viewRegistry` (API no pública), con ajuste para desactivarlo; al descargar el plugin vuelve al visor | Aceptada |
+| 2026-12-24 | Cada página creada por el plugin guarda su tipo de hoja en `/MiPluginFondo` para insertar páginas iguales | Aceptada |
 | 2026-12-21 | Trazos guardados en coordenadas PDF; al guardar se dibujan como vectores dentro de la página (pdf-lib) | Aceptada (primera versión) |
 | 2026-12-21 | El plugin gestiona el desplazamiento/zoom con los dedos (`touch-action: none`) para controlar el rechazo de palma | Aceptada |
 | 2026-12-22 | Tema oscuro del editor por filtro CSS sobre la página (solo visual) | Aceptada |

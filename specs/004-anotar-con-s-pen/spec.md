@@ -1,7 +1,7 @@
 # Spec 004: Editor de PDF con lápiz (S Pen)
 
 - **Estado:** En implementación
-- **Fecha:** 2026-12-20 (actualizada 2026-12-22, grosor y borrador)
+- **Fecha:** 2026-12-20 (actualizada 2026-12-24, editor por defecto y zoom)
 - **Relacionada con:** 002, 003
 
 ## Resumen
@@ -25,14 +25,14 @@ Una interfaz dentro de Obsidian para abrir un PDF, recorrer sus páginas y escri
 - Como usuario, quiero deshacer, rehacer y guardar.
 
 ## Requisitos funcionales
-- **RF-1:** El editor es una vista propia de Obsidian que se abre en una pestaña. No reemplaza el visor de PDF de Obsidian.
+- **RF-1:** El editor es una vista propia de Obsidian que se abre en una pestaña. Desde el 2026-12-24 es la vista predeterminada de los `.pdf` (ajuste `abrirPdfEnEditor`, activado); el visor de Obsidian sigue disponible en el menú del archivo y vuelve al desactivar el ajuste o el plugin.
 - **RF-2:** Se abre desde el icono de la barra lateral, la paleta de comandos ("Abrir un PDF en el editor de lápiz", "Editar el PDF actual con lápiz") y el menú contextual de un PDF ("Editar con lápiz").
 - **RF-3:** Solo el lápiz (`pointerType === "pen"`) y el ratón dibujan. El dedo desplaza (un dedo) y hace zoom (dos dedos).
 - **RF-4:** Rechazo de palma: se ignoran los toques mientras el lápiz está apoyado o cerca (hover), durante un tiempo configurable tras usarlo, y los contactos mayores que un tamaño configurable.
 - **RF-5:** El grosor del bolígrafo varía con la presión.
 - **RF-6:** Herramientas: bolígrafo, resaltador y borrador. El botón lateral del S Pen se comporta según RF-18.
 - **RF-7:** Navegación: página anterior/siguiente, campo con el número de página, total de páginas, teclas RePág/AvPág.
-- **RF-8:** Zoom con botones, con dos dedos y "ajustar al ancho".
+- **RF-8:** Zoom con botones, con dos dedos, con Ctrl + rueda (arriba acerca, abajo aleja) y "ajustar al ancho". Al abrir, 100 %.
 - **RF-9:** Deshacer y rehacer.
 - **RF-10:** Guardar dibuja los trazos como vectores dentro de las páginas del PDF y hace antes una copia de seguridad (configurable).
 - **RF-11:** Al cerrar con trazos sin guardar, se pregunta si guardar o descartar.
@@ -65,7 +65,7 @@ Una interfaz dentro de Obsidian para abrir un PDF, recorrer sus páginas y escri
 - [ ] Dado el S Pen en el aire, cuando pulso y suelto rápido el botón, entonces cambia al borrador; otra pulsación corta vuelve a la herramienta anterior.
 - [ ] Dado el S Pen en el aire, cuando mantengo el botón, entonces aparece la rueda; si muevo el lápiz hacia una opción y suelto, se aplica.
 - [ ] Dado un trazo lento y tembloroso, cuando lo dibujo con suavizado, entonces sale más limpio que con suavizado 0.
-- [ ] Dado el visor de PDF normal de Obsidian, cuando abro un PDF con clic, sigue abriéndose el visor normal.
+- [ ] Dado el ajuste "Abrir los PDF en el editor" activado, cuando abro un PDF con clic, se abre el editor; desactivado, se abre el visor normal.
 
 ## Fuera de alcance (en esta versión)
 - Editar trazos ya guardados (quedan fijos dentro del PDF).

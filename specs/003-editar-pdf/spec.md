@@ -8,10 +8,10 @@
 Abrir un PDF de la bóveda en una vista propia del plugin y gestionar sus páginas.
 
 ## Hecho (2026-12-24)
-- Botón "Insertar o eliminar página" en la barra del editor (junto a la navegación): inserta después de la actual una página del mismo tamaño con fondo en blanco, rayado, puntos o cuadrícula, o elimina la actual (con confirmación).
+- Botón "Insertar o eliminar página" en la barra del editor (junto a la navegación): inserta una página antes o después de la actual, o elimina la actual (con confirmación). La página nueva tiene el mismo tamaño y el mismo tipo de hoja (fondo) que se eligió al crear el PDF; cada página guarda su tipo en la clave propia `/MiPluginFondo`. En PDF de otros programas, la página nueva va en blanco. (Cambio pedido el 2026-12-24: ya no se elige el fondo al insertar.)
 - Los cambios de páginas quedan en memoria y se escriben al guardar, junto con los trazos; la copia de seguridad guarda el archivo original.
 - Los trazos sin guardar se mueven de página al insertar; eliminar una página borra sus trazos y vacía el historial de deshacer.
-- Comando "Insertar una página en blanco después de la actual".
+- Comandos "Insertar una página antes/después de la actual".
 
 ## Historias de usuario
 - Como usuario, quiero abrir cualquier PDF de mi bóveda en el editor del plugin.
@@ -28,6 +28,6 @@ Abrir un PDF de la bóveda en una vista propia del plugin y gestionar sus págin
 - [ ] Dado un PDF de 10 páginas, cuando elimino la 3 y guardo, entonces el archivo tiene 9 páginas y se abre bien en otro lector.
 
 ## Preguntas abiertas
-- [ ] ¿Sustituir el visor PDF de Obsidian o abrir el editor solo con un comando/botón?
+- [x] ¿Sustituir el visor PDF de Obsidian? Sí, por defecto (2026-12-24), con ajuste para desactivarlo.
 - [ ] ¿Insertar páginas de otro PDF o imágenes?
 - [ ] ¿Cómo hacer la copia de seguridad (carpeta, sufijo, papelera de Obsidian)?

@@ -22,6 +22,9 @@
 - [x] T21 — Botón del lápiz configurable y rueda de herramientas (2026-12-24)
 - [x] T23 — Insertar y eliminar páginas desde la barra (spec 003) (2026-12-24)
 - [x] T24 — Diálogo para crear PDF con fondo y portada (spec 002) (2026-12-24)
+- [x] T25 — Insertar antes/después con el tipo de hoja del PDF (2026-12-24)
+- [x] T26 — Ctrl + rueda para el zoom y 100 % al abrir (2026-12-24)
+- [x] T27 — Editor como vista predeterminada de los PDF (2026-12-24)
 - [ ] T22 — Comprobar en la tablet cómo llega el botón del S Pen (button 2 en el aire) y ajustar si Samsung lo envía de otra forma
 - [ ] T12 — Probar en escritorio con un PDF real
 - [ ] T13 — Probar en la Galaxy Tab S FE: palma, S Pen, botón lateral, gestos, guardado

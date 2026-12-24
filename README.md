@@ -15,10 +15,11 @@ La idea es tener en Obsidian un "cuaderno PDF": documentos con páginas que pued
 Primera versión del editor (spec 004):
 
 - 📄 **Crear PDF a mano**: clic derecho en una carpeta → *Nuevo PDF a mano*, o el icono 📄+ de la barra lateral. Eliges nombre, tamaño, páginas, fondo (en blanco, rayado, puntos o cuadrícula) y una **portada** opcional con título, subtítulo, fecha, color y estilo.
-- 📑 **Insertar y eliminar páginas** desde el botón 📄+ de la barra del editor, eligiendo el fondo de la página nueva.
+- 📑 **Insertar páginas antes o después** de la actual desde el botón 📄+ de la barra, con el mismo tipo de hoja con que se creó el PDF (en blanco en PDF de otros programas), o eliminar la actual.
+- 📂 **Los PDF se abren en el editor** al hacer clic. Se puede desactivar en los ajustes; el menú del archivo ofrece también el visor de Obsidian.
 - 🖊️ **Editor con lápiz** en su propia pestaña de Obsidian: abre cualquier PDF de la bóveda con el botón de la barra lateral, la paleta de comandos o *clic derecho → Editar con lápiz*.
 - ✋ **Rechazo de palma**: solo el lápiz dibuja; los toques grandes, los que ocurren con el lápiz apoyado o cerca de la pantalla, o justo después de usarlo, se ignoran.
-- 👆 Un dedo desplaza, dos dedos hacen zoom. También hay botones de zoom y "ajustar al ancho".
+- 👆 Un dedo desplaza, dos dedos hacen zoom. También hay botones de zoom, "ajustar al ancho" y Ctrl + rueda (arriba acerca, abajo aleja). Se abre al 100 %.
 - 📑 **Navegación por páginas**: anterior/siguiente, número de página y teclas RePág/AvPág.
 - ✏️ Bolígrafo con presión y resaltador. **Grosor desde la barra** con tres tamaños rápidos y un deslizador; el último grosor se recuerda.
 - 🎨 **Colores**: 5 predeterminados por herramienta y colores personalizados con el botón + (mantén pulsado uno para quitarlo).
@@ -118,6 +119,7 @@ Esto actualiza `manifest.json` y `versions.json`. Después crea un release en Gi
 | Tamaño mínimo de la palma | Contactos más grandes se ignoran | 40 px |
 | Dibujar con el dedo | Para usar el editor sin lápiz | Desactivado |
 | Carpeta para los PDF nuevos | Vacía: junto a la nota abierta | Vacía |
+| Abrir los PDF en el editor de lápiz | Si no, se usa el visor de Obsidian | Activado |
 | Copia de seguridad antes de guardar | Copia el original en la carpeta del plugin (`copias/`) | Activado |
 
 ## Licencia
