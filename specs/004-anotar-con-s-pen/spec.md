@@ -15,6 +15,7 @@ Una interfaz dentro de Obsidian para abrir un PDF, recorrer sus páginas y escri
 - Se permite usar librerías.
 - (2026-12-22) El editor debe poder cambiar entre tema claro y oscuro.
 - (2026-12-22) El grosor del lápiz se configura desde el propio editor, y hay un borrador para borrar lo escrito.
+- (2026-12-24) El lápiz tiene 5 colores predeterminados y se pueden añadir colores personalizados. Mejorar la precisión del trazo. El botón del lápiz es configurable: pulsación corta cambia al borrador y pulsación larga abre una rueda de herramientas.
 
 ## Historias de usuario
 - Como usuario, quiero abrir un PDF de mi bóveda en el editor y escribir con el S Pen sin retraso.
@@ -29,7 +30,7 @@ Una interfaz dentro de Obsidian para abrir un PDF, recorrer sus páginas y escri
 - **RF-3:** Solo el lápiz (`pointerType === "pen"`) y el ratón dibujan. El dedo desplaza (un dedo) y hace zoom (dos dedos).
 - **RF-4:** Rechazo de palma: se ignoran los toques mientras el lápiz está apoyado o cerca (hover), durante un tiempo configurable tras usarlo, y los contactos mayores que un tamaño configurable.
 - **RF-5:** El grosor del bolígrafo varía con la presión.
-- **RF-6:** Herramientas: bolígrafo, resaltador y borrador. El botón lateral del S Pen borra mientras se mantiene pulsado.
+- **RF-6:** Herramientas: bolígrafo, resaltador y borrador. El botón lateral del S Pen se comporta según RF-18.
 - **RF-7:** Navegación: página anterior/siguiente, campo con el número de página, total de páginas, teclas RePág/AvPág.
 - **RF-8:** Zoom con botones, con dos dedos y "ajustar al ancho".
 - **RF-9:** Deshacer y rehacer.
@@ -38,6 +39,9 @@ Una interfaz dentro de Obsidian para abrir un PDF, recorrer sus páginas y escri
 - **RF-12:** Opción para dibujar con el dedo (para usar sin lápiz).
 - **RF-14:** Grosor desde la barra del editor: tres tamaños rápidos con muestra del color actual, deslizador para el ajuste fino y valor en puntos. El último grosor usado se recuerda como valor inicial.
 - **RF-15:** Borrador con dos modos, elegibles desde la barra: **Parcial** (borra solo la parte del trazo que toca, cortándolo en trozos) y **Trazo** (borra el trazo completo). Tamaño del borrador con tamaños rápidos y deslizador, y un círculo guía que muestra su tamaño bajo el lápiz o el ratón. Cada pasada del borrador se deshace de una vez.
+- **RF-16:** Colores: 5 predeterminados por herramienta (bolígrafo: negro, azul, rojo, verde y naranja; resaltador: amarillo, verde, rosa, azul y naranja). Botón + en la barra para añadir colores personalizados con el selector del sistema (máximo 8 por herramienta); pulsación larga o clic derecho sobre uno lo quita. También se gestionan desde los ajustes. El último color usado se recuerda.
+- **RF-17:** Precisión: el trazo pasa por un filtro de suavizado (1 €) que quita el temblor al escribir despacio sin retrasar los trazos rápidos (intensidad configurable, 0 = desactivado), se dibuja con curvas en lugar de segmentos rectos (igual en pantalla y en el PDF guardado), usa un canvas de baja latencia y guarda puntos con una separación mínima de medio píxel de pantalla.
+- **RF-18:** Botón lateral del lápiz configurable: (a) pulsación corta alterna entre el borrador y la herramienta anterior, pulsación larga abre una rueda de herramientas junto al lápiz (bolígrafo, resaltador, borrador, deshacer, rehacer, guardar y los colores); se elige apuntando y soltando el botón, o tocando la opción; (b) borrar mientras se mantiene pulsado; (c) ninguna. Duración de la pulsación larga configurable. En todos los modos salvo "ninguna", escribir con el botón pulsado borra.
 - **RF-13:** Tema claro u oscuro del editor (barra, fondo y páginas). Un botón sol/luna en la barra y un comando lo alternan; en los ajustes se elige Automático (sigue a Obsidian), Claro u Oscuro. El modo oscuro solo cambia cómo se ve: el PDF guardado no cambia.
 
 ## Requisitos no funcionales
@@ -57,6 +61,10 @@ Una interfaz dentro de Obsidian para abrir un PDF, recorrer sus páginas y escri
 - [ ] Dado el bolígrafo, cuando pulso un tamaño rápido o muevo el deslizador, entonces los trazos nuevos usan ese grosor y se mantiene al reabrir el editor.
 - [ ] Dado un trazo y el borrador en modo Parcial, cuando paso el borrador por el medio, entonces el trazo queda cortado en dos y Deshacer lo recupera entero.
 - [ ] Dado el borrador en modo Trazo, cuando toco un trazo, entonces desaparece completo.
+- [ ] Dado el bolígrafo, cuando pulso + y elijo un color, entonces aparece en la paleta tras los 5 predeterminados, queda seleccionado y sigue ahí al reabrir.
+- [ ] Dado el S Pen en el aire, cuando pulso y suelto rápido el botón, entonces cambia al borrador; otra pulsación corta vuelve a la herramienta anterior.
+- [ ] Dado el S Pen en el aire, cuando mantengo el botón, entonces aparece la rueda; si muevo el lápiz hacia una opción y suelto, se aplica.
+- [ ] Dado un trazo lento y tembloroso, cuando lo dibujo con suavizado, entonces sale más limpio que con suavizado 0.
 - [ ] Dado el visor de PDF normal de Obsidian, cuando abro un PDF con clic, sigue abriéndose el visor normal.
 
 ## Fuera de alcance (en esta versión)

@@ -19,7 +19,10 @@ Primera versión del editor (spec 004):
 - 👆 Un dedo desplaza, dos dedos hacen zoom. También hay botones de zoom y "ajustar al ancho".
 - 📑 **Navegación por páginas**: anterior/siguiente, número de página y teclas RePág/AvPág.
 - ✏️ Bolígrafo con presión y resaltador. **Grosor desde la barra** con tres tamaños rápidos y un deslizador; el último grosor se recuerda.
-- 🧽 **Borrador** en dos modos: *Parcial* (borra solo la parte que tocas) o *Trazo* (borra el trazo completo), con tamaño ajustable y un círculo guía. También funciona con el botón lateral del S Pen.
+- 🎨 **Colores**: 5 predeterminados por herramienta y colores personalizados con el botón + (mantén pulsado uno para quitarlo).
+- 🎯 **Más precisión**: suavizado del trazo ajustable, curvas en lugar de segmentos y menor latencia.
+- 🔘 **Botón del S Pen configurable**: pulsación corta cambia al borrador; pulsación larga abre una **rueda de herramientas** junto al lápiz.
+- 🧽 **Borrador** en dos modos: *Parcial* (borra solo la parte que tocas) o *Trazo* (borra el trazo completo), con tamaño ajustable y un círculo guía. Escribir con el botón del S Pen pulsado también borra.
 - ↩️ Deshacer y rehacer (`Ctrl/Cmd + Z`, `Ctrl/Cmd + Shift + Z`).
 - 🌗 **Tema claro u oscuro** con el botón sol/luna de la barra (o automático, siguiendo a Obsidian). El modo oscuro solo cambia cómo se ve; el PDF guardado conserva sus colores.
 - 💾 Guardar (`Ctrl/Cmd + S`): los trazos se dibujan dentro del PDF y se guarda antes una copia de seguridad del original.
@@ -102,7 +105,11 @@ Esto actualiza `manifest.json` y `versions.json`. Después crea un release en Gi
 | --- | --- | --- |
 | Tema del editor | Automático, claro u oscuro | Automático |
 | Grosor del bolígrafo / resaltador | Grosor inicial de cada herramienta | 1,5 / 12 pt |
-| Colores del bolígrafo / resaltador | Colores que aparecen en la barra | 4 colores cada uno |
+| Colores del bolígrafo / resaltador | Colores predeterminados de la barra | 5 colores cada uno |
+| Colores personalizados | Colores añadidos a cada paleta | Ninguno |
+| Suavizado del trazo | De 0 (desactivado) a 100 | 35 |
+| Acción del botón lateral | Corta: borrador · Larga: rueda / Mantener para borrar / Ninguna | Corta/larga |
+| Duración de la pulsación larga | Tiempo para abrir la rueda | 400 ms |
 | Modo del borrador | Parcial o trazo completo | Parcial |
 | Tamaño del borrador | Radio en píxeles de pantalla | 14 px |
 | Tiempo de bloqueo tras usar el lápiz | Durante cuánto se ignoran los toques después del lápiz | 500 ms |

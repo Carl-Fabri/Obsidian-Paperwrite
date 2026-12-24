@@ -27,6 +27,12 @@
 - `borrarDeTrazo` (en `ink/dibujo.ts`) añade puntos intermedios a los tramos largos y corta el trazo donde el borrador lo toca; en modo Trazo devuelve una lista vacía.
 - El radio del borrador está en píxeles de pantalla, así se siente igual con cualquier zoom.
 
+## Colores, precisión y botón del lápiz (2026-12-24)
+- Colores: ajustes `coloresBoligrafo/Resaltador` (predeterminados), `personalizadosBoligrafo/Resaltador` y `colorBoligrafo/Resaltador` (último usado). Las paletas antiguas de 4 colores se migran a las nuevas de 5 al cargar.
+- Precisión: `ink/suavizado.ts` (filtro 1 € en 2D con la velocidad compartida entre ejes, aplicado en px de pantalla antes de pasar a coordenadas PDF; al levantar el lápiz se añade el punto real final). `ink/tramos.ts` convierte los puntos en curvas cuadráticas por puntos medios; las usan el canvas y `pdf/guardar.ts` (`drawSvgPath` con `Q`). Canvas de tinta con `desynchronized: true`.
+- Botón del lápiz: en Pointer Events, pulsar el botón con el lápiz en el aire dispara `pointerdown` con `button === 2`; tocar con la punta mientras se mantiene es un `pointermove` con `buttons & 1`. `ink/entrada.ts` distingue pulsación corta y larga con un temporizador y `vistas/rueda.ts` dibuja la rueda (anillo exterior: acciones; interior: colores) y elige por ángulo y distancia.
+- Riesgo: el menú Air Command de Samsung puede quedarse con el botón; se indica en los ajustes cómo desactivarlo.
+
 ## Tema claro/oscuro
 - Clases `mp-claro` / `mp-oscuro` en el editor con variables CSS propias (`--mp-fondo`, `--mp-barra`, `--mp-texto`…), para no depender del tema de Obsidian cuando el usuario lo fija a mano.
 - En oscuro, cada página (PDF + tinta) recibe `filter: invert(0.88) hue-rotate(180deg)`: el papel blanco pasa a gris oscuro y el texto negro a claro, conservando los tonos. Es solo visual; los datos y el PDF guardado no cambian.
