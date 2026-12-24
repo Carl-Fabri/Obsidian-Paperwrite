@@ -15,6 +15,8 @@ export interface AccionesBarra {
 	zoom(factor: number): void;
 	ajustarAncho(): void;
 	irAPagina(numero: number): void;
+	/** Menú para insertar o eliminar páginas. */
+	menuPaginas(e: MouseEvent): void;
 	alternarTema(): void;
 }
 
@@ -130,6 +132,7 @@ export class BarraHerramientas {
 		this.paginaEl.addEventListener("change", () => acciones.irAPagina(Number(this.paginaEl.value)));
 		this.totalEl = nav.createSpan({ cls: "mp-texto" });
 		this.boton(nav, "chevron-down", "Página siguiente", () => acciones.irAPagina(this.pagina + 1));
+		this.boton(nav, "file-plus-2", "Insertar o eliminar página", (e) => acciones.menuPaginas(e));
 
 		const vista = barra.createDiv({ cls: "mp-grupo" });
 		this.btnTema = this.boton(vista, "moon", "Cambiar a tema oscuro", () => acciones.alternarTema());
@@ -245,7 +248,7 @@ export class BarraHerramientas {
 		});
 	}
 
-	private boton(padre: HTMLElement, icono: string, nombre: string, accion: () => void): HTMLButtonElement {
+	private boton(padre: HTMLElement, icono: string, nombre: string, accion: (e: MouseEvent) => void): HTMLButtonElement {
 		const b = padre.createEl("button", { cls: "mp-boton clickable-icon", attr: { "aria-label": nombre } });
 		setIcon(b, icono);
 		b.addEventListener("click", accion);

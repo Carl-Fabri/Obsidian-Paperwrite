@@ -1,15 +1,16 @@
-import { FileView, Notice, Scope, TFile, WorkspaceLeaf } from "obsidian";
+import { FileView, Menu, Notice, Scope, TFile, WorkspaceLeaf } from "obsidian";
 import type MiPlugin from "../main";
 import { borrarDeTrazo, dibujarTrazo, dibujarUltimoTramo } from "../ink/dibujo";
 import { EnrutadorEntrada } from "../ink/entrada";
 import { HistorialTrazos } from "../ink/historial";
 import { SuavizadorTrazo } from "../ink/suavizado";
 import { Herramienta, HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, PuntoTrazo, Trazo } from "../ink/tipos";
+import { aArrayBuffer, eliminarPagina, FondoPagina, insertarPagina, NOMBRES_FONDO } from "../pdf/fondos";
 import { incrustarTrazos } from "../pdf/guardar";
 import { abrirPdf, DocumentoPdf } from "../pdf/pdfjs";
 import { BarraHerramientas } from "./barra";
 import { OpcionRueda, RuedaHerramientas } from "./rueda";
-import { CambiosSinGuardarModal } from "./modales";
+import { CambiosSinGuardarModal, ConfirmarModal } from "./modales";
 import { GestorPaginas, limitar, Pagina, SEPARACION_PAGINAS } from "./paginas";
 
 export const VISTA_EDITOR_PDF = "mi-plugin-editor-pdf";
@@ -25,7 +26,12 @@ export class EditorPdfView extends FileView {
 	allowNoFile = false;
 	navigation = true;
 
+	/** PDF actual en memoria (con las páginas insertadas o eliminadas, sin los trazos). */
 	private bytes: ArrayBuffer | null = null;
+	/** PDF tal como está en el disco, para la copia de seguridad. */
+	private bytesArchivo: ArrayBuffer | null = null;
+	/** Se insertaron o eliminaron páginas desde el último guardado. */
+	private paginasModificadas = false;
 	private doc: DocumentoPdf | null = null;
 	private ajustarAlAncho = true;
 	private paginaActual = 1;
@@ -127,6 +133,7 @@ export class EditorPdfView extends FileView {
 				this.cambiarEscala(this.paginas.escalaAjustada());
 			},
 			irAPagina: (n) => this.irAPagina(n),
+			menuPaginas: (e) => this.menuPaginas(e),
 			alternarTema: () => void this.plugin.cambiarTema(this.plugin.temaOscuro() ? "claro" : "oscuro"),
 		});
 
@@ -188,7 +195,10 @@ export class EditorPdfView extends FileView {
 	async onLoadFile(file: TFile) {
 		this.contenedor.querySelector(".mp-error")?.remove();
 		try {
-			await this.cargarBytes(await this.app.vault.readBinary(file), false);
+			const bytes = await this.app.vault.readBinary(file);
+			await this.cargarBytes(bytes, false);
+			this.bytesArchivo = bytes;
+			this.paginasModificadas = false;
 		} catch (err) {
 			console.error(err);
 			this.contenedor.createDiv({ cls: "mp-error", text: `No se pudo abrir el PDF: ${mensaje(err)}` });
@@ -212,9 +222,14 @@ export class EditorPdfView extends FileView {
 
 	// ── Documento ─────────────────────────────────────────────────────────────
 
-	private async cargarBytes(bytes: ArrayBuffer, conservarPosicion: boolean) {
+	private get hayCambiosSinGuardar(): boolean {
+		return this.historial.hayCambios || this.paginasModificadas;
+	}
+
+	/** Abre el PDF en el editor. Con `mantenerTrazos`, conserva los trazos sin guardar. */
+	private async cargarBytes(bytes: ArrayBuffer, conservarPosicion: boolean, mantenerTrazos = false) {
 		const { scrollLeft, scrollTop } = this.contenedor;
-		await this.cerrarDocumento();
+		await this.cerrarDocumento(mantenerTrazos);
 		this.bytes = bytes;
 		this.doc = await abrirPdf(bytes);
 		await this.paginas.cargar(this.doc);
@@ -230,40 +245,47 @@ export class EditorPdfView extends FileView {
 		this.actualizarBarra();
 	}
 
-	private async cerrarDocumento() {
+	private async cerrarDocumento(mantenerTrazos = false) {
 		this.paginas?.vaciar();
 		this.trazoActual = null;
 		this.quitadosGesto.clear();
 		this.trozosGesto = [];
-		this.historial.limpiar();
+		if (!mantenerTrazos) this.historial.limpiar();
 		const doc = this.doc;
 		this.doc = null;
 		this.bytes = null;
 		await doc?.destroy();
 	}
 
-	/** Si hay trazos sin guardar, pregunta si se guardan antes de cerrar. */
+	/** Si hay cambios sin guardar, pregunta si se guardan antes de cerrar. */
 	private async confirmarCambios(file: TFile) {
-		if (!this.historial.hayCambios) return;
+		if (!this.hayCambiosSinGuardar) return;
 		const respuesta = await new CambiosSinGuardarModal(this.app, file.name).preguntar();
-		if (respuesta === "guardar") await this.guardar(false, file);
-		else this.historial.limpiar();
+		if (respuesta === "guardar") {
+			await this.guardar(false, file);
+		} else {
+			this.historial.limpiar();
+			this.paginasModificadas = false;
+		}
 	}
 
 	/** Dibuja los trazos dentro del PDF y lo sobrescribe. Devuelve true si se guardó. */
 	async guardar(recargar = true, archivo: TFile | null = this.file): Promise<boolean> {
 		if (!archivo || !this.bytes || this.guardando) return false;
-		if (!this.historial.hayCambios) {
-			if (recargar) new Notice("No hay trazos nuevos que guardar.");
+		if (!this.hayCambiosSinGuardar) {
+			if (recargar) new Notice("No hay cambios que guardar.");
 			return false;
 		}
 		this.guardando = true;
 		try {
-			if (this.plugin.settings.copiaSeguridad) await this.plugin.guardarCopiaSeguridad(archivo, this.bytes);
-			const nuevo = await incrustarTrazos(this.bytes, this.historial.todos());
-			const buffer = nuevo.buffer.slice(nuevo.byteOffset, nuevo.byteOffset + nuevo.byteLength) as ArrayBuffer;
+			if (this.plugin.settings.copiaSeguridad) {
+				await this.plugin.guardarCopiaSeguridad(archivo, this.bytesArchivo ?? this.bytes);
+			}
+			const buffer = aArrayBuffer(await incrustarTrazos(this.bytes, this.historial.todos()));
 			await this.app.vault.modifyBinary(archivo, buffer);
 			this.historial.limpiar();
+			this.bytesArchivo = buffer;
+			this.paginasModificadas = false;
 			if (recargar) await this.cargarBytes(buffer, true);
 			new Notice(`PDF guardado: ${archivo.name}`);
 			return true;
@@ -542,6 +564,72 @@ export class EditorPdfView extends FileView {
 		this.actualizarBarra();
 	}
 
+	// ── Páginas ───────────────────────────────────────────────────────────────
+
+	private menuPaginas(e: MouseEvent) {
+		const menu = new Menu();
+		for (const fondo of Object.keys(NOMBRES_FONDO) as FondoPagina[]) {
+			menu.addItem((i) =>
+				i
+					.setTitle(`Insertar página: ${NOMBRES_FONDO[fondo].toLowerCase()}`)
+					.setIcon("file-plus-2")
+					.onClick(() => void this.insertarPagina(fondo))
+			);
+		}
+		menu.addSeparator();
+		menu.addItem((i) =>
+			i
+				.setTitle(`Eliminar la página ${this.paginaActual}`)
+				.setIcon("trash-2")
+				.setWarning(true)
+				.onClick(() => void this.eliminarPaginaActual())
+		);
+		menu.showAtMouseEvent(e);
+	}
+
+	/** Inserta una página nueva después de la actual. Se escribe en el archivo al guardar. */
+	async insertarPagina(fondo: FondoPagina) {
+		if (!this.bytes || this.guardando) return;
+		try {
+			const despuesDe = this.paginaActual - 1;
+			const nuevos = await insertarPagina(this.bytes, despuesDe, fondo);
+			this.historial.desplazarPaginas(despuesDe + 1, 1);
+			this.paginasModificadas = true;
+			await this.cargarBytes(nuevos, true, true);
+			this.irAPagina(despuesDe + 2);
+		} catch (err) {
+			console.error(err);
+			new Notice(`No se pudo insertar la página: ${mensaje(err)}`);
+		}
+	}
+
+	private async eliminarPaginaActual() {
+		if (!this.bytes || this.guardando) return;
+		const total = this.paginas.paginas.length;
+		if (total <= 1) {
+			new Notice("El PDF tiene una sola página: no se puede eliminar.");
+			return;
+		}
+		const indice = this.paginaActual - 1;
+		const confirmado = await new ConfirmarModal(
+			this.app,
+			"Eliminar página",
+			`Se eliminará la página ${indice + 1} con lo que tenga escrito. El archivo no cambia hasta que guardes. No se puede deshacer con Deshacer.`,
+			"Eliminar"
+		).preguntar();
+		if (!confirmado || !this.bytes) return;
+		try {
+			const nuevos = await eliminarPagina(this.bytes, indice);
+			this.historial.eliminarPagina(indice);
+			this.paginasModificadas = true;
+			await this.cargarBytes(nuevos, true, true);
+			this.irAPagina(Math.min(indice + 1, total - 1));
+		} catch (err) {
+			console.error(err);
+			new Notice(`No se pudo eliminar la página: ${mensaje(err)}`);
+		}
+	}
+
 	// ── Navegación ────────────────────────────────────────────────────────────
 
 	irAPagina(numero: number) {
@@ -583,7 +671,7 @@ export class EditorPdfView extends FileView {
 			modoBorrador: s.modoBorrador,
 			puedeDeshacer: this.historial.puedeDeshacer,
 			puedeRehacer: this.historial.puedeRehacer,
-			hayCambios: this.historial.hayCambios,
+			hayCambios: this.hayCambiosSinGuardar,
 			zoom: this.paginas?.escala ?? 1,
 			pagina: this.paginaActual,
 			totalPaginas: this.paginas?.paginas.length ?? 0,

@@ -70,6 +70,24 @@ export class HistorialTrazos {
 		return paginasDe(accion);
 	}
 
+	/** Mueve de página los trazos a partir de `desde` (al insertar una página antes de ellos). */
+	desplazarPaginas(desde: number, delta: number) {
+		const conocidos = new Set<Trazo>(this.trazos);
+		for (const a of [...this.hechas, ...this.deshechas]) for (const t of [...a.quitados, ...a.agregados]) conocidos.add(t);
+		for (const t of conocidos) if (t.pagina >= desde) t.pagina += delta;
+	}
+
+	/**
+	 * Quita los trazos de una página eliminada y sube los de las siguientes.
+	 * Vacía el historial de deshacer, porque sus pasos podrían referirse a esa página.
+	 */
+	eliminarPagina(indice: number) {
+		this.trazos = this.trazos.filter((t) => t.pagina !== indice);
+		for (const t of this.trazos) if (t.pagina > indice) t.pagina -= 1;
+		this.hechas = [];
+		this.deshechas = [];
+	}
+
 	/** Vacía todo (por ejemplo, después de guardar los trazos en el PDF). */
 	limpiar() {
 		this.trazos = [];
