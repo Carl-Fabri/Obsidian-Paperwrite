@@ -1,8 +1,9 @@
 import { FileView, Notice, Scope, TFile, WorkspaceLeaf } from "obsidian";
 import type MiPlugin from "../main";
-import { borrarDeTrazo, dibujarSegmento, dibujarTrazo } from "../ink/dibujo";
+import { borrarDeTrazo, dibujarTrazo, dibujarUltimoTramo } from "../ink/dibujo";
 import { EnrutadorEntrada } from "../ink/entrada";
 import { HistorialTrazos } from "../ink/historial";
+import { SuavizadorTrazo } from "../ink/suavizado";
 import { Herramienta, HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, PuntoTrazo, Trazo } from "../ink/tipos";
 import { incrustarTrazos } from "../pdf/guardar";
 import { abrirPdf, DocumentoPdf } from "../pdf/pdfjs";
@@ -12,8 +13,8 @@ import { GestorPaginas, limitar, Pagina, SEPARACION_PAGINAS } from "./paginas";
 
 export const VISTA_EDITOR_PDF = "mi-plugin-editor-pdf";
 
-/** Distancia mínima entre puntos de un trazo, en puntos PDF (evita inflar el archivo). */
-const DISTANCIA_MIN_PUNTOS = 0.3;
+/** Distancia mínima entre puntos de un trazo, en píxeles de pantalla (evita inflar el archivo). */
+const DISTANCIA_MIN_PX = 0.5;
 
 /**
  * Editor de PDF con lápiz. Se abre en su propia pestaña de Obsidian y no
@@ -36,6 +37,7 @@ export class EditorPdfView extends FileView {
 	/** Trazo que se está dibujando, o null si no hay ninguno o se está borrando. */
 	private trazoActual: Trazo | null = null;
 	private paginaTrazo: Pagina | null = null;
+	private suavizador: SuavizadorTrazo | null = null;
 	/** Trazos tocados por el borrador en el gesto actual (se ocultan hasta soltar). */
 	/**
 	 * Mientras se borra: trazos originales afectados (ocultos hasta soltar) y
@@ -144,7 +146,7 @@ export class EditorPdfView extends FileView {
 			{
 				inicioTrazo: (e, borrar) => this.inicioTrazo(e, borrar),
 				movimientoTrazo: (eventos) => this.movimientoTrazo(eventos),
-				finTrazo: (cancelado) => this.finTrazo(cancelado),
+				finTrazo: (e, cancelado) => this.finTrazo(e, cancelado),
 				desplazar: (dx, dy) => {
 					this.contenedor.scrollLeft -= dx;
 					this.contenedor.scrollTop -= dy;
@@ -306,11 +308,27 @@ export class EditorPdfView extends FileView {
 		if (this.trazoActual?.pagina === p.indice) dibujarTrazo(ctx, this.trazoActual, proy);
 	}
 
-	private punto(p: Pagina, e: PointerEvent): PuntoTrazo {
-		const [x, y] = this.paginas.aPdf(p, e.clientX, e.clientY);
+	/** Punto del trazo en coordenadas PDF. Con `suavizar`, pasa antes por el suavizador. */
+	private punto(p: Pagina, e: PointerEvent, suavizar = false): PuntoTrazo {
 		// El ratón no informa presión real; algunos lápices informan 0 en el primer punto.
-		const presion = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
+		let presion = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
+		let { clientX, clientY } = e;
+		if (suavizar && this.suavizador) {
+			const f = this.suavizador.filtrar(clientX, clientY, presion, e.timeStamp);
+			clientX = f.x;
+			clientY = f.y;
+			presion = f.p;
+		}
+		const [x, y] = this.paginas.aPdf(p, clientX, clientY);
 		return { x, y, p: limitar(presion, 0.05, 1) };
+	}
+
+	/** Añade un punto al trazo actual si se alejó lo suficiente del anterior. */
+	private anadirPunto(t: Trazo, punto: PuntoTrazo): boolean {
+		const previo = t.puntos[t.puntos.length - 1];
+		if (Math.hypot(punto.x - previo.x, punto.y - previo.y) < DISTANCIA_MIN_PX / this.paginas.escala) return false;
+		t.puntos.push(punto);
+		return true;
 	}
 
 	private inicioTrazo(e: PointerEvent, borrar: boolean): boolean {
@@ -325,13 +343,14 @@ export class EditorPdfView extends FileView {
 		}
 
 		const herramienta = this.herramienta;
+		this.suavizador = new SuavizadorTrazo(this.plugin.settings.suavizadoTrazo / 100);
 		this.trazoActual = {
 			id: this.historial.nuevoId(),
 			pagina: p.indice,
 			herramienta,
 			color: this.colores[herramienta],
 			grosor: this.grosores[herramienta],
-			puntos: [this.punto(p, e)],
+			puntos: [this.punto(p, e, true)],
 		};
 		this.dibujarTinta(p);
 		return true;
@@ -351,20 +370,19 @@ export class EditorPdfView extends FileView {
 		const ctx = t.herramienta === "boligrafo" ? this.paginas.contextoTinta(p, false) : null;
 		const proy = this.paginas.proyeccion(p);
 		for (const e of eventos) {
-			const nuevo = this.punto(p, e);
-			const previo = t.puntos[t.puntos.length - 1];
-			if (Math.hypot(nuevo.x - previo.x, nuevo.y - previo.y) < DISTANCIA_MIN_PUNTOS) continue;
-			t.puntos.push(nuevo);
-			if (ctx) dibujarSegmento(ctx, t, previo, nuevo, proy);
+			if (this.anadirPunto(t, this.punto(p, e, true)) && ctx) dibujarUltimoTramo(ctx, t, proy);
 		}
 		if (!ctx) this.dibujarTinta(p);
 	}
 
-	private finTrazo(cancelado: boolean) {
+	private finTrazo(e: PointerEvent, cancelado: boolean) {
 		const p = this.paginaTrazo;
 		this.paginaTrazo = null;
 		const t = this.trazoActual;
 		this.trazoActual = null;
+		this.suavizador = null;
+		// El suavizado va un poco por detrás del lápiz: el trazo termina donde se levantó.
+		if (t && p && !cancelado) this.anadirPunto(t, this.punto(p, e));
 
 		if (t && (!cancelado || t.puntos.length > 1)) this.historial.agregar(t);
 		if (this.quitadosGesto.size > 0) {

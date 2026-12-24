@@ -1,5 +1,6 @@
 import { LineCapStyle, PDFDocument, rgb, RGB } from "pdf-lib";
 import { grosorConPresion, OPACIDAD_RESALTADOR, Trazo } from "../ink/tipos";
+import { Tramo, tramosSuaves } from "../ink/tramos";
 
 /**
  * Dibuja los trazos dentro de las páginas del PDF como gráficos vectoriales y
@@ -27,32 +28,34 @@ export async function incrustarTrazos(original: ArrayBuffer, trazos: readonly Tr
 			continue;
 		}
 
+		// Las mismas curvas que se ven en pantalla (ver ink/tramos.ts).
+		const tramos = tramosSuaves(pts);
+		const comun = { x: 0, y: 0, borderColor: color, borderLineCap: LineCapStyle.Round };
 		if (trazo.herramienta === "resaltador") {
-			// drawSvgPath invierte el eje Y (como SVG), por eso se niega y.
-			const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(2)} ${(-p.y).toFixed(2)}`).join(" ");
-			pagina.drawSvgPath(d, {
-				x: 0,
-				y: 0,
-				borderColor: color,
-				borderWidth: trazo.grosor,
-				borderOpacity: opacidad,
-				borderLineCap: LineCapStyle.Round,
-			});
-			continue;
-		}
-
-		for (let i = 1; i < pts.length; i++) {
-			pagina.drawLine({
-				start: { x: pts[i - 1].x, y: pts[i - 1].y },
-				end: { x: pts[i].x, y: pts[i].y },
-				thickness: grosorConPresion(trazo, (pts[i - 1].p + pts[i].p) / 2),
-				color,
-				lineCap: LineCapStyle.Round,
-			});
+			// Un solo camino para que la transparencia no se acumule.
+			const d = `M${coord(tramos[0].desde)} ` + tramos.map(curva).join(" ");
+			pagina.drawSvgPath(d, { ...comun, borderWidth: trazo.grosor, borderOpacity: opacidad });
+		} else {
+			// Un tramo por camino, porque cada uno tiene su grosor según la presión.
+			for (const tramo of tramos) {
+				pagina.drawSvgPath(`M${coord(tramo.desde)} ${curva(tramo)}`, {
+					...comun,
+					borderWidth: grosorConPresion(trazo, tramo.p),
+				});
+			}
 		}
 	}
 
 	return doc.save();
+}
+
+/** Coordenadas para drawSvgPath, que invierte el eje Y como SVG (por eso se niega y). */
+function coord([x, y]: [number, number]): string {
+	return `${x.toFixed(2)} ${(-y).toFixed(2)}`;
+}
+
+function curva(t: Tramo): string {
+	return `Q${coord(t.control)} ${coord(t.hasta)}`;
 }
 
 function hexARgb(hex: string): RGB {

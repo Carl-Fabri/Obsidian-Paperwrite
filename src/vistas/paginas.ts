@@ -141,7 +141,8 @@ export class GestorPaginas {
 			c.height = alto;
 			limpiar = false; // Cambiar el tamaño ya deja el canvas vacío.
 		}
-		const ctx = c.getContext("2d");
+		// "desynchronized" pide al navegador un canvas de baja latencia, pensado para tinta.
+		const ctx = c.getContext("2d", { desynchronized: true });
 		if (!ctx) return null;
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		if (limpiar) ctx.clearRect(0, 0, c.width, c.height);

@@ -22,6 +22,8 @@ export interface MiPluginSettings {
 	/** Grosor inicial de cada herramienta, en puntos PDF. */
 	grosorBoligrafo: number;
 	grosorResaltador: number;
+	/** Suavizado del trazo, de 0 (ninguno) a 100 (máximo). */
+	suavizadoTrazo: number;
 
 	/** Cómo borra el borrador: solo la parte tocada o el trazo completo. */
 	modoBorrador: ModoBorrador;
@@ -52,6 +54,7 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 	colorResaltador: "#facc15",
 	grosorBoligrafo: 1.5,
 	grosorResaltador: 12,
+	suavizadoTrazo: 35,
 
 	modoBorrador: "parcial",
 	radioBorrador: 14,
@@ -101,6 +104,14 @@ export class MiPluginSettingTab extends PluginSettingTab {
 		const { boligrafo, resaltador } = LIMITES_GROSOR;
 		this.deslizador("grosorBoligrafo", "Grosor del bolígrafo", "Grosor inicial, en puntos. La presión del lápiz lo hace variar.", boligrafo.min, boligrafo.max, boligrafo.paso);
 		this.deslizador("grosorResaltador", "Grosor del resaltador", "Grosor inicial, en puntos.", resaltador.min, resaltador.max, resaltador.paso);
+		this.deslizador(
+			"suavizadoTrazo",
+			"Suavizado del trazo",
+			"Quita el temblor de la mano y del lápiz al escribir despacio, sin retrasar los trazos rápidos. 0 lo desactiva.",
+			0,
+			100,
+			5
+		);
 		this.colores("coloresBoligrafo", "Colores del bolígrafo");
 		this.personalizados("boligrafo", "Colores personalizados del bolígrafo");
 		this.colores("coloresResaltador", "Colores del resaltador");

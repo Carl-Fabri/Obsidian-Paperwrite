@@ -24,7 +24,7 @@ export interface ManejadoresEntrada {
 	/** Empieza un trazo. `borrar` es true con el botón lateral o el extremo borrador. Devuelve false si no se acepta. */
 	inicioTrazo(e: PointerEvent, borrar: boolean): boolean;
 	movimientoTrazo(eventos: PointerEvent[]): void;
-	finTrazo(cancelado: boolean): void;
+	finTrazo(e: PointerEvent, cancelado: boolean): void;
 	desplazar(dx: number, dy: number): void;
 	/** Zoom con dos dedos: factor relativo y centro en px de pantalla. */
 	pellizcar(factor: number, cx: number, cy: number): void;
@@ -148,7 +148,7 @@ export class EnrutadorEntrada {
 		if (e.pointerId === this.punteroDibujo) {
 			this.punteroDibujo = null;
 			if (this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId);
-			this.m.finTrazo(cancelado);
+			this.m.finTrazo(e, cancelado);
 			return;
 		}
 

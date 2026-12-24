@@ -1,4 +1,5 @@
 import { grosorConPresion, ModoBorrador, OPACIDAD_RESALTADOR, PuntoTrazo, Trazo } from "./tipos";
+import { Tramo, tramosSuaves, tramoTerminado } from "./tramos";
 
 /** Convierte coordenadas PDF en píxeles CSS de la página en pantalla. */
 export interface Proyeccion {
@@ -27,42 +28,49 @@ export function dibujarTrazo(ctx: CanvasRenderingContext2D, trazo: Trazo, proy: 
 		return;
 	}
 
+	const tramos = tramosSuaves(pts);
 	if (trazo.herramienta === "resaltador") {
 		// Un solo camino para que la transparencia no se acumule en las uniones.
 		ctx.globalAlpha = OPACIDAD_RESALTADOR;
 		ctx.lineWidth = trazo.grosor * proy.escala;
 		ctx.beginPath();
-		pts.forEach((pt, i) => {
-			const [x, y] = proy.aPantalla(pt.x, pt.y);
-			if (i === 0) ctx.moveTo(x, y);
-			else ctx.lineTo(x, y);
-		});
+		const [x0, y0] = proy.aPantalla(...tramos[0].desde);
+		ctx.moveTo(x0, y0);
+		for (const tramo of tramos) {
+			const [cx, cy] = proy.aPantalla(...tramo.control);
+			const [hx, hy] = proy.aPantalla(...tramo.hasta);
+			ctx.quadraticCurveTo(cx, cy, hx, hy);
+		}
 		ctx.stroke();
 	} else {
-		for (let i = 1; i < pts.length; i++) dibujarSegmento(ctx, trazo, pts[i - 1], pts[i], proy);
+		for (const tramo of tramos) pintarTramo(ctx, trazo, tramo, proy);
 	}
 	ctx.restore();
 }
 
-/** Dibuja solo el último tramo del bolígrafo, para seguir al lápiz sin redibujar todo. */
-export function dibujarSegmento(
-	ctx: CanvasRenderingContext2D,
-	trazo: Trazo,
-	a: PuntoTrazo,
-	b: PuntoTrazo,
-	proy: Proyeccion
-) {
-	const [x1, y1] = proy.aPantalla(a.x, a.y);
-	const [x2, y2] = proy.aPantalla(b.x, b.y);
+/**
+ * Dibuja solo el último tramo terminado del bolígrafo, para seguir al lápiz
+ * sin redibujar todo el trazo.
+ */
+export function dibujarUltimoTramo(ctx: CanvasRenderingContext2D, trazo: Trazo, proy: Proyeccion) {
+	const tramo = tramoTerminado(trazo.puntos);
+	if (!tramo) return;
 	ctx.save();
 	ctx.strokeStyle = trazo.color;
 	ctx.lineCap = "round";
-	ctx.lineWidth = grosorConPresion(trazo, (a.p + b.p) / 2) * proy.escala;
-	ctx.beginPath();
-	ctx.moveTo(x1, y1);
-	ctx.lineTo(x2, y2);
-	ctx.stroke();
+	pintarTramo(ctx, trazo, tramo, proy);
 	ctx.restore();
+}
+
+function pintarTramo(ctx: CanvasRenderingContext2D, trazo: Trazo, tramo: Tramo, proy: Proyeccion) {
+	const [dx, dy] = proy.aPantalla(...tramo.desde);
+	const [cx, cy] = proy.aPantalla(...tramo.control);
+	const [hx, hy] = proy.aPantalla(...tramo.hasta);
+	ctx.lineWidth = grosorConPresion(trazo, tramo.p) * proy.escala;
+	ctx.beginPath();
+	ctx.moveTo(dx, dy);
+	ctx.quadraticCurveTo(cx, cy, hx, hy);
+	ctx.stroke();
 }
 
 /**
