@@ -37,3 +37,4 @@ Solo se implementa una spec en estado **Aprobada** o posterior.
 | [002](002-crear-pdf/spec.md) | Crear PDF a mano (fondos y portada) | En implementación |
 | [003](003-editar-pdf/spec.md) | Editar páginas de un PDF | En implementación |
 | [004](004-anotar-con-s-pen/spec.md) | Anotar a mano con S Pen (editor con lápiz) | En implementación |
+| [005](005-galeria-pdf/spec.md) | Galería de PDF en las notas y carpeta `resources` | En implementación |

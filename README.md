@@ -19,6 +19,8 @@ Primera versión del editor (spec 004):
 - 📂 **Los PDF se abren en el editor** al hacer clic. Se puede desactivar en los ajustes; el menú del archivo ofrece también el visor de Obsidian.
 - 🖊️ **Editor con lápiz** en su propia pestaña de Obsidian: abre cualquier PDF de la bóveda con el botón de la barra lateral, la paleta de comandos o *clic derecho → Editar con lápiz*.
 - ✋ **Rechazo de palma**: solo el lápiz dibuja; los toques grandes, los que ocurren con el lápiz apoyado o cerca de la pantalla, o justo después de usarlo, se ignoran.
+- 🗂️ **Galería de PDF en tus notas**: escribe un bloque `galeria-pdf` (o usa el comando "Insertar galería de PDF en la nota") y verás los PDF de la carpeta como tarjetas con miniatura. Tócalos para abrirlos o crea uno nuevo desde el botón "Nuevo PDF". Opciones en [la spec 005](specs/005-galeria-pdf/spec.md).
+- 📁 **Carpeta `resources` opcional**: el diálogo de nuevo PDF permite guardarlo en una subcarpeta `resources` y recuerda tu elección.
 - 👆 Un dedo desplaza, dos dedos hacen zoom. También hay botones de zoom, "ajustar al ancho" y Ctrl + rueda (arriba acerca, abajo aleja). Se abre al 100 %.
 - 📑 **Navegación por páginas**: anterior/siguiente, número de página y teclas RePág/AvPág.
 - ✏️ Bolígrafo con presión y resaltador. **Grosor desde la barra** con tres tamaños rápidos y un deslizador; el último grosor se recuerda.
@@ -62,9 +64,10 @@ ObsidianProy/
 ├── src/
 │   ├── main.ts          # Punto de entrada del plugin
 │   ├── settings.ts      # Ajustes y pestaña de configuración
+│   ├── archivos.ts      # Utilidades de archivos y rutas
 │   ├── ink/             # Lápiz: entrada, rechazo de palma, trazos, historial
 │   ├── pdf/             # Abrir (pdf.js) y guardar (pdf-lib)
-│   └── vistas/          # Editor, páginas, barra de herramientas, modales
+│   └── vistas/          # Editor, páginas, barra, modales y galería de PDF
 ├── manifest.json        # Metadatos que lee Obsidian
 ├── versions.json        # Versión mínima de Obsidian por versión del plugin
 ├── styles.css           # Estilos del plugin
@@ -120,6 +123,8 @@ Esto actualiza `manifest.json` y `versions.json`. Después crea un release en Gi
 | Dibujar con el dedo | Para usar el editor sin lápiz | Desactivado |
 | Carpeta para los PDF nuevos | Vacía: junto a la nota abierta | Vacía |
 | Abrir los PDF en el editor de lápiz | Si no, se usa el visor de Obsidian | Activado |
+| Guardar en una subcarpeta de recursos | Los PDF nuevos van a `<carpeta>/resources` | Desactivado |
+| Nombre de la subcarpeta de recursos | También la usa la galería por defecto | `resources` |
 | Copia de seguridad antes de guardar | Copia el original en la carpeta del plugin (`copias/`) | Activado |
 
 ## Licencia

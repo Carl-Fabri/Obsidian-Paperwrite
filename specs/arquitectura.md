@@ -32,6 +32,7 @@ Estado actual (spec 004):
 src/
 ├── main.ts                  # Registro de la vista, comandos, menú contextual
 ├── settings.ts              # Ajustes (tema, lápiz, rechazo de palma, guardado)
+├── archivos.ts              # Rutas, carpetas, esPdf y asociación de .pdf al editor
 ├── ink/
 │   ├── tipos.ts             # Trazo, PuntoTrazo, Herramienta
 │   ├── entrada.ts           # Pointer Events + rechazo de palma + gestos de dedos
@@ -44,7 +45,9 @@ src/
     ├── EditorPdfView.ts     # FileView propia: herramientas, trazos, zoom, navegación, tema
     ├── paginas.ts           # Gestor de páginas: tamaños, renderizado perezoso, coordenadas
     ├── barra.ts             # Barra de herramientas táctil
-    └── modales.ts           # Selector de PDF y aviso de cambios sin guardar
+    ├── modales.ts           # Selector de PDF, aviso de cambios sin guardar, confirmar
+    ├── NuevoPdfModal.ts     # Diálogo "Nuevo PDF a mano"
+    └── GaleriaPdf.ts        # Bloque `galeria-pdf` con miniaturas
 ```
 
 ## Flujo de datos (previsto)

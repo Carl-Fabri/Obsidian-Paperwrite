@@ -53,5 +53,5 @@ esbuild.config.mjs # build
 ## Estado actual
 - Spec 001 (base) terminada.
 - Spec 004 (editor con lápiz) **en implementación**: ver `specs/004-anotar-con-s-pen/tasks.md` para lo hecho y lo pendiente.
-- Specs 002 (crear PDF con fondos y portada) y 003 (insertar/eliminar páginas) **en implementación**.
+- Specs 002 (crear PDF con fondos y portada), 003 (insertar/eliminar páginas) y 005 (galería de PDF y carpeta `resources`) **en implementación**.
 - Dependencia en tiempo de ejecución: `pdf-lib`. pdf.js se toma de Obsidian con `loadPdfJs()`.
