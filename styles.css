@@ -324,3 +324,185 @@
 	outline: 3px solid var(--interactive-accent);
 	outline-offset: 1px;
 }
+
+/* ── Diálogo "Nuevo PDF a mano" ────────────────────────────────────────── */
+
+.mp-modal-nuevo {
+	width: min(640px, 95vw);
+}
+
+.mp-subtitulo {
+	margin: 1em 0 0.5em;
+	font-size: var(--font-ui-medium);
+}
+
+.mp-etiqueta-control {
+	margin-left: 6px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.mp-tarjetas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+	gap: 10px;
+}
+
+.mp-tarjeta {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 6px;
+	height: auto;
+	padding: 8px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	box-shadow: none;
+}
+
+.mp-tarjeta.is-active {
+	border-color: var(--interactive-accent);
+	outline: 2px solid var(--interactive-accent);
+}
+
+.mp-tarjeta-nombre {
+	text-align: left;
+	font-size: var(--font-ui-small);
+}
+
+.mp-tarjeta-vista {
+	height: 64px;
+	border-radius: var(--radius-s);
+	background-color: #ffffff;
+}
+
+/* Vistas previas de los fondos (aproximadas, solo para elegir). */
+.mp-fondo-rayado {
+	background-image: repeating-linear-gradient(to bottom, transparent 0 9px, #c7d0dc 9px 10px);
+}
+
+.mp-fondo-puntos {
+	background-image: radial-gradient(circle, #9aa0a8 1px, transparent 1.3px);
+	background-size: 8px 8px;
+}
+
+.mp-fondo-cuadricula {
+	background-image: linear-gradient(to right, #d3dae3 1px, transparent 1px),
+		linear-gradient(to bottom, #d3dae3 1px, transparent 1px);
+	background-size: 8px 8px;
+}
+
+/* Portada: la tarjeta y la vista previa usan --mp-portada como color. */
+.mp-portada {
+	--mp-portada: #1e3a8a;
+	position: relative;
+	overflow: hidden;
+	background: #ffffff;
+}
+
+.mp-portada-solida {
+	background: var(--mp-portada);
+}
+
+.mp-portada-franja {
+	background: linear-gradient(to bottom, var(--mp-portada) 0 38%, #ffffff 38%);
+}
+
+.mp-portada-minimal::after {
+	content: "";
+	position: absolute;
+	left: 35%;
+	right: 35%;
+	top: 55%;
+	height: 3px;
+	background: var(--mp-portada);
+}
+
+.mp-portada-fila {
+	display: flex;
+	gap: 16px;
+	align-items: flex-start;
+}
+
+.mp-portada-campos {
+	flex: 1;
+	min-width: 0;
+}
+
+.mp-vista-portada {
+	flex: none;
+	width: 150px;
+	aspect-ratio: 210 / 297;
+	border-radius: var(--radius-s);
+	box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding: 12px;
+	box-sizing: border-box;
+	text-align: center;
+	color: #222226;
+}
+
+.mp-vista-portada.mp-portada-minimal::after {
+	top: auto;
+	display: none;
+}
+
+.mp-portada-titulo {
+	font-weight: 700;
+	font-size: 14px;
+	line-height: 1.2;
+	word-break: break-word;
+}
+
+.mp-portada-subtitulo {
+	margin-top: 6px;
+	font-size: 9px;
+	opacity: 0.85;
+}
+
+.mp-portada-fecha {
+	position: absolute;
+	bottom: 8px;
+	left: 0;
+	right: 0;
+	font-size: 7px;
+	opacity: 0.8;
+}
+
+.mp-vista-portada.mp-portada-solida {
+	color: var(--mp-portada-texto);
+}
+
+.mp-vista-portada.mp-portada-franja {
+	justify-content: flex-start;
+	align-items: flex-start;
+	text-align: left;
+}
+
+.mp-vista-portada.mp-portada-franja .mp-portada-titulo {
+	min-height: 38%;
+	padding-top: 14px;
+	color: var(--mp-portada-texto);
+}
+
+.mp-vista-portada.mp-portada-minimal .mp-portada-titulo {
+	padding-bottom: 6px;
+	border-bottom: 2px solid var(--mp-portada);
+}
+
+.mp-seccion-portada .mp-color {
+	width: 24px;
+	height: 24px;
+	margin: 2px;
+}
+
+@media (max-width: 520px) {
+	.mp-portada-fila {
+		flex-direction: column-reverse;
+		align-items: center;
+	}
+}

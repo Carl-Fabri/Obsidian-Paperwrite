@@ -2,6 +2,7 @@ import { App, PluginSettingTab, Setting } from "obsidian";
 import type { AccionBotonLapiz } from "./ink/entrada";
 import { HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, ModoBorrador } from "./ink/tipos";
 import type MiPlugin from "./main";
+import type { PreferenciasNuevoPdf } from "./vistas/NuevoPdfModal";
 
 /** "auto" sigue el tema de Obsidian. */
 export type TemaEditor = "auto" | "claro" | "oscuro";
@@ -45,6 +46,11 @@ export interface MiPluginSettings {
 
 	/** Guarda una copia del PDF original antes de sobrescribirlo. */
 	copiaSeguridad: boolean;
+
+	/** Carpeta para los PDF nuevos; vacía = junto a la nota abierta. */
+	carpetaNuevosPdf: string;
+	/** Últimas opciones usadas en el diálogo "Nuevo PDF a mano". */
+	nuevoPdf: PreferenciasNuevoPdf;
 }
 
 export const DEFAULT_SETTINGS: MiPluginSettings = {
@@ -73,6 +79,16 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 	dibujarConDedo: false,
 
 	copiaSeguridad: true,
+
+	carpetaNuevosPdf: "",
+	nuevoPdf: {
+		tamano: "a4",
+		horizontal: false,
+		fondo: "rayado",
+		conPortada: false,
+		colorPortada: "#1e3a8a",
+		estiloPortada: "franja",
+	},
 };
 
 type ClaveNumero = { [K in keyof MiPluginSettings]: MiPluginSettings[K] extends number ? K : never }[keyof MiPluginSettings];
@@ -167,6 +183,17 @@ export class MiPluginSettingTab extends PluginSettingTab {
 		this.deslizador("retrasoPalma", "Tiempo de bloqueo tras usar el lápiz", "Milisegundos durante los que se ignoran los toques después de levantar o acercar el lápiz.", 0, 2000, 100);
 		this.deslizador("tamanoPalma", "Tamaño mínimo de la palma", "Los contactos más grandes que esto (en píxeles) se ignoran. Bájalo si la palma todavía mueve la página.", 10, 100, 5);
 		this.interruptor("dibujarConDedo", "Dibujar con el dedo", "Para usar el editor sin lápiz. Con esta opción, un dedo dibuja en lugar de desplazar.");
+
+		this.titulo("Nuevos PDF");
+		new Setting(this.containerEl)
+			.setName("Carpeta para los PDF nuevos")
+			.setDesc("Ruta dentro de la bóveda. Vacía: junto a la nota que tengas abierta. Desde el menú de una carpeta se crean siempre en esa carpeta.")
+			.addText((t) =>
+				t
+					.setPlaceholder("Por ejemplo: Apuntes/PDF")
+					.setValue(this.plugin.settings.carpetaNuevosPdf)
+					.onChange(async (v) => this.guardar("carpetaNuevosPdf", v.trim().replace(/^\/+|\/+$/g, "")))
+			);
 
 		this.titulo("Guardado");
 		this.interruptor("copiaSeguridad", "Copia de seguridad antes de guardar", "Guarda el PDF original en la carpeta del plugin (copias/) antes de sobrescribirlo.");

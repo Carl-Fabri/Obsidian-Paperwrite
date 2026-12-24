@@ -1,4 +1,6 @@
-import { debounce, normalizePath, Plugin, TFile } from "obsidian";
+import { debounce, Notice, normalizePath, Plugin, TFile, TFolder } from "obsidian";
+import { crearPdf } from "./pdf/crear";
+import { NuevoPdfModal } from "./vistas/NuevoPdfModal";
 import { HerramientaTinta } from "./ink/tipos";
 import { CLAVES_COLOR, DEFAULT_SETTINGS, MAX_PERSONALIZADOS, MiPluginSettings, MiPluginSettingTab, TemaEditor } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
@@ -15,11 +17,17 @@ export default class MiPlugin extends Plugin {
 		this.registerView(VISTA_EDITOR_PDF, (leaf) => new EditorPdfView(leaf, this));
 
 		this.addRibbonIcon("pen-tool", "Editar un PDF con lápiz", () => this.elegirPdf());
+		this.addRibbonIcon("file-plus-2", "Nuevo PDF a mano", () => this.nuevoPdf());
 
 		this.addCommand({
 			id: "abrir-editor-pdf",
 			name: "Abrir un PDF en el editor de lápiz",
 			callback: () => this.elegirPdf(),
+		});
+		this.addCommand({
+			id: "nuevo-pdf",
+			name: "Crear un PDF a mano nuevo",
+			callback: () => this.nuevoPdf(),
 		});
 		this.addCommand({
 			id: "editar-pdf-actual",
@@ -45,6 +53,15 @@ export default class MiPlugin extends Plugin {
 		// Opción "Editar con lápiz" en el menú contextual de los PDF.
 		this.registerEvent(
 			this.app.workspace.on("file-menu", (menu, archivo) => {
+				if (archivo instanceof TFolder) {
+					menu.addItem((item) =>
+						item
+							.setTitle("Nuevo PDF a mano")
+							.setIcon("file-plus-2")
+							.onClick(() => this.nuevoPdf(archivo))
+					);
+					return;
+				}
 				if (!esPdf(archivo)) return;
 				menu.addItem((item) =>
 					item
@@ -60,6 +77,37 @@ export default class MiPlugin extends Plugin {
 
 	elegirPdf() {
 		new SelectorPdfModal(this.app, (archivo) => void this.abrirEnEditor(archivo)).open();
+	}
+
+	/** Abre el diálogo para crear un PDF nuevo en la carpeta dada (o la que toque por defecto). */
+	nuevoPdf(carpeta?: TFolder) {
+		const destino = carpeta?.path ?? this.carpetaPorDefecto();
+		new NuevoPdfModal(this.app, destino === "/" ? "" : destino, this.settings.nuevoPdf, async ({ nombre, opciones, preferencias }) => {
+			try {
+				this.settings.nuevoPdf = preferencias;
+				await this.saveSettings();
+				const ruta = await this.rutaLibre(destino, nombre);
+				if (destino && destino !== "/" && !this.app.vault.getAbstractFileByPath(destino)) await this.app.vault.createFolder(destino);
+				const archivo = await this.app.vault.createBinary(ruta, await crearPdf(opciones));
+				await this.abrirEnEditor(archivo);
+			} catch (err) {
+				console.error(err);
+				new Notice(`No se pudo crear el PDF: ${err instanceof Error ? err.message : String(err)}`);
+			}
+		}).open();
+	}
+
+	private carpetaPorDefecto(): string {
+		if (this.settings.carpetaNuevosPdf) return normalizePath(this.settings.carpetaNuevosPdf);
+		return this.app.workspace.getActiveFile()?.parent?.path ?? "";
+	}
+
+	/** Ruta "carpeta/nombre.pdf" que no exista todavía (añade " 1", " 2"… si hace falta). */
+	private async rutaLibre(carpeta: string, nombre: string): Promise<string> {
+		const base = carpeta && carpeta !== "/" ? `${carpeta}/` : "";
+		let ruta = normalizePath(`${base}${nombre}.pdf`);
+		for (let i = 1; this.app.vault.getAbstractFileByPath(ruta); i++) ruta = normalizePath(`${base}${nombre} ${i}.pdf`);
+		return ruta;
 	}
 
 	/** Abre el PDF en una pestaña del editor, o muestra la que ya lo tenga abierto. */
