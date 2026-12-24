@@ -60,7 +60,7 @@ export default class MiPlugin extends Plugin {
 						item
 							.setTitle("Nuevo PDF a mano")
 							.setIcon("file-plus-2")
-							.onClick(() => this.nuevoPdf(archivo))
+							.onClick(() => this.nuevoPdf(archivo.path))
 					);
 					return;
 				}
@@ -89,15 +89,24 @@ export default class MiPlugin extends Plugin {
 		new SelectorPdfModal(this.app, (archivo) => void this.abrirEnEditor(archivo)).open();
 	}
 
-	/** Abre el diálogo para crear un PDF nuevo en la carpeta dada (o la que toque por defecto). */
-	nuevoPdf(carpeta?: TFolder) {
-		const destino = carpeta?.path ?? this.carpetaPorDefecto();
-		new NuevoPdfModal(this.app, destino === "/" ? "" : destino, this.settings.nuevoPdf, async ({ nombre, opciones, preferencias }) => {
+	/**
+	 * Abre el diálogo para crear un PDF nuevo en la carpeta dada (o la que toque
+	 * por defecto). Con `exacta`, no se ofrece la subcarpeta de recursos.
+	 */
+	nuevoPdf(carpeta?: string, exacta = false) {
+		const base = carpeta ?? this.carpetaPorDefecto();
+		const s = this.settings;
+		const nombreRecursos = s.carpetaRecursos || "resources";
+		// Si ya es la carpeta de recursos, no tiene sentido otra dentro.
+		const ofrecerRecursos = !exacta && base.split("/").pop() !== nombreRecursos;
+		const recursos = ofrecerRecursos ? { nombre: nombreRecursos, activa: s.usarCarpetaRecursos } : null;
+		new NuevoPdfModal(this.app, base === "/" ? "" : base, recursos, s.nuevoPdf, async (r) => {
 			try {
-				this.settings.nuevoPdf = preferencias;
+				s.nuevoPdf = r.preferencias;
+				if (r.enRecursos !== null) s.usarCarpetaRecursos = r.enRecursos;
 				await this.saveSettings();
-				await asegurarCarpeta(this.app.vault, destino);
-				const archivo = await this.app.vault.createBinary(rutaLibre(this.app.vault, destino, nombre), await crearPdf(opciones));
+				await asegurarCarpeta(this.app.vault, r.carpeta);
+				const archivo = await this.app.vault.createBinary(rutaLibre(this.app.vault, r.carpeta, r.nombre), await crearPdf(r.opciones));
 				await this.abrirEnEditor(archivo);
 			} catch (err) {
 				console.error(err);

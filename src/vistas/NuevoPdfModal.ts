@@ -1,5 +1,6 @@
 import { App, Modal, Setting } from "obsidian";
 import { EstiloPortada, esClaro, NOMBRES_ESTILO_PORTADA, OpcionesNuevoPdf } from "../pdf/crear";
+import { unirRuta } from "../archivos";
 import { FondoPagina, NOMBRES_FONDO, TAMANOS_PAGINA, TamanoPagina } from "../pdf/fondos";
 
 /** Lo que el diálogo recuerda entre usos (se guarda en los ajustes). */
@@ -14,6 +15,10 @@ export interface PreferenciasNuevoPdf {
 
 export interface ResultadoNuevoPdf {
 	nombre: string;
+	/** Carpeta final, con la subcarpeta de recursos si se eligió. */
+	carpeta: string;
+	/** Valor final del interruptor de recursos, o null si no se mostró. */
+	enRecursos: boolean | null;
 	opciones: OpcionesNuevoPdf;
 	preferencias: PreferenciasNuevoPdf;
 }
@@ -35,15 +40,27 @@ export class NuevoPdfModal extends Modal {
 	private vistaPortada: HTMLElement | null = null;
 	private seccionPortada: HTMLElement | null = null;
 	private creado = false;
+	private enRecursos: boolean;
 
+	/**
+	 * @param recursos Subcarpeta de recursos que se puede activar en el diálogo,
+	 *   o null para guardar siempre en `carpeta`.
+	 */
 	constructor(
 		app: App,
 		private carpeta: string,
+		private recursos: { nombre: string; activa: boolean } | null,
 		preferencias: PreferenciasNuevoPdf,
 		private alCrear: (r: ResultadoNuevoPdf) => void | Promise<void>
 	) {
 		super(app);
 		this.p = { ...preferencias };
+		this.enRecursos = recursos?.activa ?? false;
+	}
+
+	/** Carpeta donde se guardará el PDF ("" = raíz de la bóveda). */
+	private get destino(): string {
+		return this.recursos && this.enRecursos ? unirRuta(this.carpeta, this.recursos.nombre) : this.carpeta;
 	}
 
 	onOpen() {
@@ -63,7 +80,21 @@ export class NuevoPdfModal extends Modal {
 			});
 			window.setTimeout(() => t.inputEl.select(), 0);
 		});
-		nombre.setDesc(`Se guardará como PDF en: ${this.carpeta || "/ (raíz de la bóveda)"}`);
+		const mostrarDestino = () => nombre.setDesc(`Se guardará como PDF en: ${this.destino || "/ (raíz de la bóveda)"}`);
+		mostrarDestino();
+
+		const recursos = this.recursos;
+		if (recursos) {
+			new Setting(c)
+				.setName(`Guardar en la subcarpeta «${recursos.nombre}»`)
+				.setDesc("Útil para tener los PDF de una nota juntos. Se crea si no existe.")
+				.addToggle((t) =>
+					t.setValue(this.enRecursos).onChange((v) => {
+						this.enRecursos = v;
+						mostrarDestino();
+					})
+				);
+		}
 
 		// Tamaño
 		new Setting(c)
@@ -218,6 +249,8 @@ export class NuevoPdfModal extends Modal {
 		this.creado = true;
 		await this.alCrear({
 			nombre,
+			carpeta: this.destino,
+			enRecursos: this.recursos ? this.enRecursos : null,
 			preferencias: this.p,
 			opciones: {
 				tamano: this.p.tamano,

@@ -51,6 +51,10 @@ export interface MiPluginSettings {
 
 	/** Carpeta para los PDF nuevos; vacía = junto a la nota abierta. */
 	carpetaNuevosPdf: string;
+	/** Nombre de la subcarpeta para guardar los PDF junto a las notas. */
+	carpetaRecursos: string;
+	/** Guardar los PDF nuevos en la subcarpeta de recursos (se recuerda desde el diálogo). */
+	usarCarpetaRecursos: boolean;
 	/** Últimas opciones usadas en el diálogo "Nuevo PDF a mano". */
 	nuevoPdf: PreferenciasNuevoPdf;
 }
@@ -84,6 +88,8 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 	copiaSeguridad: true,
 
 	carpetaNuevosPdf: "",
+	carpetaRecursos: "resources",
+	usarCarpetaRecursos: false,
 	nuevoPdf: {
 		tamano: "a4",
 		horizontal: false,
@@ -203,6 +209,21 @@ export class MiPluginSettingTab extends PluginSettingTab {
 					.setPlaceholder("Por ejemplo: Apuntes/PDF")
 					.setValue(this.plugin.settings.carpetaNuevosPdf)
 					.onChange(async (v) => this.guardar("carpetaNuevosPdf", v.trim().replace(/^\/+|\/+$/g, "")))
+			);
+
+		this.interruptor(
+			"usarCarpetaRecursos",
+			"Guardar en una subcarpeta de recursos",
+			"Los PDF nuevos se guardan en una subcarpeta dentro de la carpeta elegida (se crea si no existe). También se puede cambiar en el diálogo."
+		);
+		new Setting(this.containerEl)
+			.setName("Nombre de la subcarpeta de recursos")
+			.setDesc("También es la carpeta que muestra por defecto la galería de PDF de una nota.")
+			.addText((t) =>
+				t
+					.setPlaceholder("resources")
+					.setValue(this.plugin.settings.carpetaRecursos)
+					.onChange(async (v) => this.guardar("carpetaRecursos", v.trim().replace(/[\\/]+/g, "") || "resources"))
 			);
 
 		this.titulo("Guardado");
