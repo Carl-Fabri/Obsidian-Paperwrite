@@ -44,6 +44,8 @@ export interface MiPluginSettings {
 	/** Permite dibujar con el dedo (desactiva el desplazamiento con un dedo). */
 	dibujarConDedo: boolean;
 
+	/** Abre los PDF en el editor del plugin en lugar del visor de Obsidian. */
+	abrirPdfEnEditor: boolean;
 	/** Guarda una copia del PDF original antes de sobrescribirlo. */
 	copiaSeguridad: boolean;
 
@@ -78,6 +80,7 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 	tamanoPalma: 40,
 	dibujarConDedo: false,
 
+	abrirPdfEnEditor: true,
 	copiaSeguridad: true,
 
 	carpetaNuevosPdf: "",
@@ -183,6 +186,13 @@ export class MiPluginSettingTab extends PluginSettingTab {
 		this.deslizador("retrasoPalma", "Tiempo de bloqueo tras usar el lápiz", "Milisegundos durante los que se ignoran los toques después de levantar o acercar el lápiz.", 0, 2000, 100);
 		this.deslizador("tamanoPalma", "Tamaño mínimo de la palma", "Los contactos más grandes que esto (en píxeles) se ignoran. Bájalo si la palma todavía mueve la página.", 10, 100, 5);
 		this.interruptor("dibujarConDedo", "Dibujar con el dedo", "Para usar el editor sin lápiz. Con esta opción, un dedo dibuja en lugar de desplazar.");
+
+		this.titulo("Abrir PDF");
+		this.interruptor(
+			"abrirPdfEnEditor",
+			"Abrir los PDF en el editor de lápiz",
+			"Al abrir un PDF se usa este editor. Desactívalo para volver al visor de PDF de Obsidian. Las dos opciones siguen en el menú del archivo."
+		);
 
 		this.titulo("Nuevos PDF");
 		new Setting(this.containerEl)

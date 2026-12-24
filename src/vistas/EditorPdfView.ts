@@ -19,8 +19,8 @@ export const VISTA_EDITOR_PDF = "mi-plugin-editor-pdf";
 const DISTANCIA_MIN_PX = 0.5;
 
 /**
- * Editor de PDF con lápiz. Se abre en su propia pestaña de Obsidian y no
- * sustituye al visor de PDF de Obsidian.
+ * Editor de PDF con lápiz, en su propia pestaña de Obsidian. Por defecto
+ * abre todos los PDF (ver `abrirPdfEnEditor` en los ajustes).
  */
 export class EditorPdfView extends FileView {
 	allowNoFile = false;

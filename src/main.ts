@@ -12,9 +12,9 @@ export default class MiPlugin extends Plugin {
 	async onload() {
 		await this.loadSettings();
 
-		// Vista propia del editor. No se asocia a la extensión .pdf, así el visor
-		// de PDF de Obsidian sigue igual y el editor se abre solo a petición.
 		this.registerView(VISTA_EDITOR_PDF, (leaf) => new EditorPdfView(leaf, this));
+		// Si está activado, los PDF se abren en el editor en lugar del visor de Obsidian.
+		this.app.workspace.onLayoutReady(() => this.asociarPdf(this.settings.abrirPdfEnEditor));
 
 		this.addRibbonIcon("pen-tool", "Editar un PDF con lápiz", () => this.elegirPdf());
 		this.addRibbonIcon("file-plus-2", "Nuevo PDF a mano", () => this.nuevoPdf());
@@ -70,6 +70,14 @@ export default class MiPlugin extends Plugin {
 						.setIcon("pen-tool")
 						.onClick(() => void this.abrirEnEditor(archivo))
 				);
+				if (this.settings.abrirPdfEnEditor) {
+					menu.addItem((item) =>
+						item
+							.setTitle("Abrir con el visor de PDF de Obsidian")
+							.setIcon("file-text")
+							.onClick(() => void this.abrirEnVisor(archivo))
+					);
+				}
 			})
 		);
 
@@ -120,6 +128,31 @@ export default class MiPlugin extends Plugin {
 		}
 		const hoja = this.app.workspace.getLeaf("tab");
 		await hoja.setViewState({ type: VISTA_EDITOR_PDF, state: { file: archivo.path }, active: true });
+	}
+
+	/** Abre el PDF con el visor de Obsidian, aunque el editor sea el predeterminado. */
+	async abrirEnVisor(archivo: TFile) {
+		const hoja = this.app.workspace.getLeaf("tab");
+		await hoja.setViewState({ type: VISOR_PDF, state: { file: archivo.path }, active: true });
+	}
+
+	/**
+	 * Asocia la extensión .pdf al editor (true) o al visor de Obsidian (false).
+	 * Usa el registro de vistas de Obsidian, que no es API pública: si cambia,
+	 * los PDF siguen abriéndose en el visor y el editor se abre desde su menú.
+	 */
+	asociarPdf(editor: boolean) {
+		const registro = (this.app as unknown as { viewRegistry?: RegistroVistas }).viewRegistry;
+		if (!registro) return;
+		const deseado = editor ? VISTA_EDITOR_PDF : VISOR_PDF;
+		try {
+			const actual = registro.getTypeByExtension("pdf");
+			if (actual === deseado) return;
+			if (actual) registro.unregisterExtensions(["pdf"]);
+			registro.registerExtensions(["pdf"], deseado);
+		} catch (err) {
+			console.error("No se pudo cambiar la vista de los PDF", err);
+		}
 	}
 
 	/** Tema efectivo del editor: en "auto" sigue el tema de Obsidian. */
@@ -186,8 +219,14 @@ export default class MiPlugin extends Plugin {
 		await this.saveSettings();
 	}
 
+	onunload() {
+		// Devuelve los PDF al visor de Obsidian.
+		this.asociarPdf(false);
+	}
+
 	async saveSettings() {
 		await this.saveData(this.settings);
+		this.asociarPdf(this.settings.abrirPdfEnEditor);
 	}
 
 	/** Guarda los ajustes tras una pausa, para cambios seguidos como mover un deslizador. */
@@ -213,6 +252,15 @@ export default class MiPlugin extends Plugin {
 			},
 		});
 	}
+}
+
+/** Tipo de vista del visor de PDF de Obsidian. */
+const VISOR_PDF = "pdf";
+
+interface RegistroVistas {
+	getTypeByExtension(extension: string): string | undefined;
+	registerExtensions(extensiones: string[], tipo: string): void;
+	unregisterExtensions(extensiones: string[]): void;
 }
 
 function esPdf(archivo: unknown): archivo is TFile {
