@@ -1,4 +1,5 @@
 import { debounce, Notice, normalizePath, Plugin, TFile, TFolder } from "obsidian";
+import { asegurarCarpeta, asociarExtensionPdf, esPdf, mensajeError, rutaLibre, VISOR_PDF } from "./archivos";
 import { crearPdf } from "./pdf/crear";
 import { NuevoPdfModal } from "./vistas/NuevoPdfModal";
 import { HerramientaTinta } from "./ink/tipos";
@@ -95,13 +96,12 @@ export default class MiPlugin extends Plugin {
 			try {
 				this.settings.nuevoPdf = preferencias;
 				await this.saveSettings();
-				const ruta = await this.rutaLibre(destino, nombre);
-				if (destino && destino !== "/" && !this.app.vault.getAbstractFileByPath(destino)) await this.app.vault.createFolder(destino);
-				const archivo = await this.app.vault.createBinary(ruta, await crearPdf(opciones));
+				await asegurarCarpeta(this.app.vault, destino);
+				const archivo = await this.app.vault.createBinary(rutaLibre(this.app.vault, destino, nombre), await crearPdf(opciones));
 				await this.abrirEnEditor(archivo);
 			} catch (err) {
 				console.error(err);
-				new Notice(`No se pudo crear el PDF: ${err instanceof Error ? err.message : String(err)}`);
+				new Notice(`No se pudo crear el PDF: ${mensajeError(err)}`);
 			}
 		}).open();
 	}
@@ -109,14 +109,6 @@ export default class MiPlugin extends Plugin {
 	private carpetaPorDefecto(): string {
 		if (this.settings.carpetaNuevosPdf) return normalizePath(this.settings.carpetaNuevosPdf);
 		return this.app.workspace.getActiveFile()?.parent?.path ?? "";
-	}
-
-	/** Ruta "carpeta/nombre.pdf" que no exista todavía (añade " 1", " 2"… si hace falta). */
-	private async rutaLibre(carpeta: string, nombre: string): Promise<string> {
-		const base = carpeta && carpeta !== "/" ? `${carpeta}/` : "";
-		let ruta = normalizePath(`${base}${nombre}.pdf`);
-		for (let i = 1; this.app.vault.getAbstractFileByPath(ruta); i++) ruta = normalizePath(`${base}${nombre} ${i}.pdf`);
-		return ruta;
 	}
 
 	/** Abre el PDF en una pestaña del editor, o muestra la que ya lo tenga abierto. */
@@ -136,23 +128,9 @@ export default class MiPlugin extends Plugin {
 		await hoja.setViewState({ type: VISOR_PDF, state: { file: archivo.path }, active: true });
 	}
 
-	/**
-	 * Asocia la extensión .pdf al editor (true) o al visor de Obsidian (false).
-	 * Usa el registro de vistas de Obsidian, que no es API pública: si cambia,
-	 * los PDF siguen abriéndose en el visor y el editor se abre desde su menú.
-	 */
+	/** Abre los .pdf con el editor (true) o con el visor de Obsidian (false). */
 	asociarPdf(editor: boolean) {
-		const registro = (this.app as unknown as { viewRegistry?: RegistroVistas }).viewRegistry;
-		if (!registro) return;
-		const deseado = editor ? VISTA_EDITOR_PDF : VISOR_PDF;
-		try {
-			const actual = registro.getTypeByExtension("pdf");
-			if (actual === deseado) return;
-			if (actual) registro.unregisterExtensions(["pdf"]);
-			registro.registerExtensions(["pdf"], deseado);
-		} catch (err) {
-			console.error("No se pudo cambiar la vista de los PDF", err);
-		}
+		asociarExtensionPdf(this.app, editor ? VISTA_EDITOR_PDF : VISOR_PDF);
 	}
 
 	/** Tema efectivo del editor: en "auto" sigue el tema de Obsidian. */
@@ -252,17 +230,4 @@ export default class MiPlugin extends Plugin {
 			},
 		});
 	}
-}
-
-/** Tipo de vista del visor de PDF de Obsidian. */
-const VISOR_PDF = "pdf";
-
-interface RegistroVistas {
-	getTypeByExtension(extension: string): string | undefined;
-	registerExtensions(extensiones: string[], tipo: string): void;
-	unregisterExtensions(extensiones: string[]): void;
-}
-
-function esPdf(archivo: unknown): archivo is TFile {
-	return archivo instanceof TFile && archivo.extension.toLowerCase() === "pdf";
 }

@@ -1,8 +1,8 @@
 import type { Proyeccion } from "../ink/dibujo";
 import type { DocumentoPdf, PaginaPdf, TareaRender, VistaPdf } from "../pdf/pdfjs";
 
-export const ESCALA_MIN = 0.25;
-export const ESCALA_MAX = 5;
+const ESCALA_MIN = 0.25;
+const ESCALA_MAX = 5;
 /** Máximo de píxeles por canvas, para no agotar la memoria de la tablet. */
 const MAX_PIXELES_CANVAS = 4096 * 4096;
 /** Separación entre páginas y con el borde, en px (debe coincidir con styles.css). */

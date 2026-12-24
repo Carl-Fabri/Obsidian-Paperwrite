@@ -1,4 +1,5 @@
 import { FileView, Menu, Notice, Scope, TFile, WorkspaceLeaf } from "obsidian";
+import { esExtensionPdf, mensajeError } from "../archivos";
 import type MiPlugin from "../main";
 import { borrarDeTrazo, dibujarTrazo, dibujarUltimoTramo } from "../ink/dibujo";
 import { EnrutadorEntrada } from "../ink/entrada";
@@ -49,7 +50,6 @@ export class EditorPdfView extends FileView {
 	private trazoActual: Trazo | null = null;
 	private paginaTrazo: Pagina | null = null;
 	private suavizador: SuavizadorTrazo | null = null;
-	/** Trazos tocados por el borrador en el gesto actual (se ocultan hasta soltar). */
 	/**
 	 * Mientras se borra: trazos originales afectados (ocultos hasta soltar) y
 	 * los trozos que quedan de ellos. Al soltar se guarda como un solo cambio.
@@ -95,7 +95,7 @@ export class EditorPdfView extends FileView {
 	}
 
 	canAcceptExtension(extension: string): boolean {
-		return extension.toLowerCase() === "pdf";
+		return esExtensionPdf(extension);
 	}
 
 	async onOpen() {
@@ -204,7 +204,7 @@ export class EditorPdfView extends FileView {
 			this.paginasModificadas = false;
 		} catch (err) {
 			console.error(err);
-			this.contenedor.createDiv({ cls: "mp-error", text: `No se pudo abrir el PDF: ${mensaje(err)}` });
+			this.contenedor.createDiv({ cls: "mp-error", text: `No se pudo abrir el PDF: ${mensajeError(err)}` });
 		}
 	}
 
@@ -294,7 +294,7 @@ export class EditorPdfView extends FileView {
 			return true;
 		} catch (err) {
 			console.error(err);
-			new Notice(`No se pudo guardar el PDF: ${mensaje(err)}`);
+			new Notice(`No se pudo guardar el PDF: ${mensajeError(err)}`);
 			return false;
 		} finally {
 			this.guardando = false;
@@ -621,7 +621,7 @@ export class EditorPdfView extends FileView {
 			this.irAPagina(indice + 1);
 		} catch (err) {
 			console.error(err);
-			new Notice(`No se pudo insertar la página: ${mensaje(err)}`);
+			new Notice(`No se pudo insertar la página: ${mensajeError(err)}`);
 		}
 	}
 
@@ -648,7 +648,7 @@ export class EditorPdfView extends FileView {
 			this.irAPagina(Math.min(indice + 1, total - 1));
 		} catch (err) {
 			console.error(err);
-			new Notice(`No se pudo eliminar la página: ${mensaje(err)}`);
+			new Notice(`No se pudo eliminar la página: ${mensajeError(err)}`);
 		}
 	}
 
@@ -700,8 +700,4 @@ export class EditorPdfView extends FileView {
 			temaOscuro: this.plugin.temaOscuro(),
 		});
 	}
-}
-
-function mensaje(err: unknown): string {
-	return err instanceof Error ? err.message : String(err);
 }

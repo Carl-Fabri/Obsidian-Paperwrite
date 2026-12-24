@@ -70,7 +70,7 @@ function fondoCercano(doc: PDFDocument, indice: number): FondoPagina {
 }
 
 /** Dibuja el fondo como gráficos vectoriales, para que se vea en cualquier lector. */
-export function dibujarFondo(pagina: PDFPage, fondo: FondoPagina) {
+function dibujarFondo(pagina: PDFPage, fondo: FondoPagina) {
 	const { width: ancho, height: alto } = pagina.getSize();
 	switch (fondo) {
 		case "rayado": {

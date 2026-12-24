@@ -1,4 +1,5 @@
 import { App, FuzzySuggestModal, Modal, Setting, TFile } from "obsidian";
+import { esPdf } from "../archivos";
 
 /** Lista los PDF de la bóveda para abrir uno en el editor. */
 export class SelectorPdfModal extends FuzzySuggestModal<TFile> {
@@ -8,7 +9,7 @@ export class SelectorPdfModal extends FuzzySuggestModal<TFile> {
 	}
 
 	getItems(): TFile[] {
-		return this.app.vault.getFiles().filter((f) => f.extension.toLowerCase() === "pdf");
+		return this.app.vault.getFiles().filter(esPdf);
 	}
 
 	getItemText(archivo: TFile): string {
