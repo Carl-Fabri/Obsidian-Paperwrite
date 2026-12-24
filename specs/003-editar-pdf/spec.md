@@ -1,11 +1,17 @@
 # Spec 003: Editar páginas de un PDF
 
-- **Estado:** Borrador
-- **Fecha:** 2026-12-20
+- **Estado:** En implementación (insertar y eliminar páginas hechos)
+- **Fecha:** 2026-12-20 (actualizada 2026-12-24)
 - **Relacionada con:** 002, 004
 
 ## Resumen
 Abrir un PDF de la bóveda en una vista propia del plugin y gestionar sus páginas.
+
+## Hecho (2026-12-24)
+- Botón "Insertar o eliminar página" en la barra del editor (junto a la navegación): inserta después de la actual una página del mismo tamaño con fondo en blanco, rayado, puntos o cuadrícula, o elimina la actual (con confirmación).
+- Los cambios de páginas quedan en memoria y se escriben al guardar, junto con los trazos; la copia de seguridad guarda el archivo original.
+- Los trazos sin guardar se mueven de página al insertar; eliminar una página borra sus trazos y vacía el historial de deshacer.
+- Comando "Insertar una página en blanco después de la actual".
 
 ## Historias de usuario
 - Como usuario, quiero abrir cualquier PDF de mi bóveda en el editor del plugin.

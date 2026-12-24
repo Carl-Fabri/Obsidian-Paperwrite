@@ -38,7 +38,7 @@ Comprueba siempre que `npm run build` pasa antes de dar una tarea por terminada.
 src/main.ts        # entrada del plugin: vista, comandos, menú, tema, copias
 src/settings.ts    # ajustes y pestaña de configuración
 src/ink/           # entrada del lápiz (rechazo de palma), trazos, historial
-src/pdf/           # abrir con pdf.js de Obsidian, guardar con pdf-lib
+src/pdf/           # abrir con pdf.js de Obsidian, guardar, fondos, páginas y crear PDF con pdf-lib
 src/vistas/        # EditorPdfView, gestor de páginas, barra, modales
 specs/             # especificaciones SDD
 manifest.json      # metadatos de Obsidian (isDesktopOnly: false)
@@ -53,5 +53,5 @@ esbuild.config.mjs # build
 ## Estado actual
 - Spec 001 (base) terminada.
 - Spec 004 (editor con lápiz) **en implementación**: ver `specs/004-anotar-con-s-pen/tasks.md` para lo hecho y lo pendiente.
-- Specs 002 (crear PDF) y 003 (editar páginas) en **Borrador**.
+- Specs 002 (crear PDF con fondos y portada) y 003 (insertar/eliminar páginas) **en implementación**.
 - Dependencia en tiempo de ejecución: `pdf-lib`. pdf.js se toma de Obsidian con `loadPdfJs()`.

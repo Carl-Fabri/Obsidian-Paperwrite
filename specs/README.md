@@ -34,6 +34,6 @@ Solo se implementa una spec en estado **Aprobada** o posterior.
 | Nº | Función | Estado |
 | --- | --- | --- |
 | [001](001-base-del-plugin/spec.md) | Base del plugin | Terminada |
-| [002](002-crear-pdf/spec.md) | Crear PDF con páginas | Borrador |
-| [003](003-editar-pdf/spec.md) | Editar páginas de un PDF | Borrador |
+| [002](002-crear-pdf/spec.md) | Crear PDF a mano (fondos y portada) | En implementación |
+| [003](003-editar-pdf/spec.md) | Editar páginas de un PDF | En implementación |
 | [004](004-anotar-con-s-pen/spec.md) | Anotar a mano con S Pen (editor con lápiz) | En implementación |

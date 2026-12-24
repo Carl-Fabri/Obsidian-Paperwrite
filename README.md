@@ -14,6 +14,8 @@ La idea es tener en Obsidian un "cuaderno PDF": documentos con páginas que pued
 
 Primera versión del editor (spec 004):
 
+- 📄 **Crear PDF a mano**: clic derecho en una carpeta → *Nuevo PDF a mano*, o el icono 📄+ de la barra lateral. Eliges nombre, tamaño, páginas, fondo (en blanco, rayado, puntos o cuadrícula) y una **portada** opcional con título, subtítulo, fecha, color y estilo.
+- 📑 **Insertar y eliminar páginas** desde el botón 📄+ de la barra del editor, eligiendo el fondo de la página nueva.
 - 🖊️ **Editor con lápiz** en su propia pestaña de Obsidian: abre cualquier PDF de la bóveda con el botón de la barra lateral, la paleta de comandos o *clic derecho → Editar con lápiz*.
 - ✋ **Rechazo de palma**: solo el lápiz dibuja; los toques grandes, los que ocurren con el lápiz apoyado o cerca de la pantalla, o justo después de usarlo, se ignoran.
 - 👆 Un dedo desplaza, dos dedos hacen zoom. También hay botones de zoom y "ajustar al ancho".
@@ -29,8 +31,8 @@ Primera versión del editor (spec 004):
 
 Planificadas:
 
-- 📄 **Crear PDF** desde Obsidian con páginas en blanco, con líneas o cuadrícula, en tamaños A4, Carta, etc.
-- 📑 **Gestionar páginas**: añadir, eliminar, duplicar y reordenar páginas.
+- 📑 Duplicar y reordenar páginas.
+- ♾️ Lienzo infinito (por decidir).
 - ✍️ Anotaciones editables después de guardar.
 - 🔗 **Integración con tus notas**: enlazar y abrir los PDF desde las notas de Obsidian.
 
@@ -115,6 +117,7 @@ Esto actualiza `manifest.json` y `versions.json`. Después crea un release en Gi
 | Tiempo de bloqueo tras usar el lápiz | Durante cuánto se ignoran los toques después del lápiz | 500 ms |
 | Tamaño mínimo de la palma | Contactos más grandes se ignoran | 40 px |
 | Dibujar con el dedo | Para usar el editor sin lápiz | Desactivado |
+| Carpeta para los PDF nuevos | Vacía: junto a la nota abierta | Vacía |
 | Copia de seguridad antes de guardar | Copia el original en la carpeta del plugin (`copias/`) | Activado |
 
 ## Licencia

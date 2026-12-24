@@ -1,29 +1,40 @@
-# Spec 002: Crear PDF con páginas
+# Spec 002: Crear PDF a mano
 
-- **Estado:** Borrador
-- **Fecha:** 2026-12-20
+- **Estado:** En implementación
+- **Fecha:** 2026-12-20 (actualizada 2026-12-24)
 - **Relacionada con:** 003, 004
 
 ## Resumen
-Crear desde Obsidian un PDF nuevo con un número de páginas y un tipo de fondo, guardarlo en la bóveda y abrirlo para escribir.
+Crear desde Obsidian un PDF nuevo para escribir a mano, con el fondo elegido y una portada opcional, guardarlo en la carpeta deseada y abrirlo en el editor.
+
+## Decisiones del usuario (2026-12-24)
+- Se crea al pulsar en una carpeta (menú contextual) o desde un botón +.
+- Diálogo como el de la referencia: nombre y estilos de fondo.
+- Portada personalizable (referencia visual: el plugin Inkling; diseño propio, sin copiar código).
 
 ## Historias de usuario
-- Como usuario, quiero crear un cuaderno PDF nuevo desde la paleta de comandos para empezar a escribir a mano.
-- Como usuario, quiero elegir el tipo de página (en blanco, líneas, cuadrícula, puntos) y el tamaño.
+- Como usuario, quiero crear un PDF nuevo desde el menú de una carpeta para que quede en esa carpeta.
+- Como usuario, quiero elegir el fondo de las páginas (en blanco, rayado, puntos o cuadrícula) y el tamaño.
+- Como usuario, quiero una portada con título, subtítulo, fecha y color.
 
-## Requisitos funcionales (propuesta)
-- **RF-1:** Comando "Crear PDF nuevo" que abre un diálogo con nombre, carpeta, tamaño, orientación, tipo de fondo y nº de páginas.
-- **RF-2:** El PDF se crea en la carpeta elegida (por defecto, una carpeta configurable en ajustes).
-- **RF-3:** Tras crearlo, se abre en la vista de edición.
-- **RF-4:** Opción de insertar un enlace al nuevo PDF en la nota activa.
-
-## Requisitos no funcionales
-- **RNF-1:** Funciona en la tablet sin teclado físico.
+## Requisitos funcionales
+- **RF-1:** Diálogo "Nuevo PDF a mano" con: nombre, tamaño (A4, A5, Carta) y orientación, número de páginas (1–30), fondo con vista previa y portada opcional.
+- **RF-2:** Portada: título (por defecto, el nombre), subtítulo, fecha opcional, color (7 rápidos + selector) y estilo (color completo, franja, minimalista), con vista previa en vivo.
+- **RF-3:** Puntos de entrada: menú contextual de una carpeta ("Nuevo PDF a mano", se crea en esa carpeta), icono de la barra lateral y comando "Crear un PDF a mano nuevo" (se crean en la carpeta configurada o junto a la nota abierta).
+- **RF-4:** Si el nombre existe, se añade " 1", " 2"… Tras crearlo, se abre en el editor.
+- **RF-5:** El diálogo recuerda las últimas opciones (tamaño, fondo, portada, color, estilo).
+- **RF-6:** Fondos y portada son gráficos y texto vectoriales del PDF: se ven en cualquier lector.
 
 ## Criterios de aceptación
-- [ ] Dado el diálogo relleno, cuando pulso "Crear", entonces aparece un `.pdf` válido en la bóveda con las páginas pedidas.
+- [ ] Dado el menú contextual de una carpeta, cuando elijo "Nuevo PDF a mano" y pulso Crear, entonces aparece un `.pdf` en esa carpeta y se abre en el editor.
+- [ ] Dado el fondo "Puntos", cuando creo el PDF, entonces sus páginas tienen la rejilla de puntos.
+- [ ] Dada la portada activada con título y color, cuando creo el PDF, entonces la primera página es la portada con ese título y color.
+
+## Fuera de alcance (por ahora)
+- Lienzo infinito (la referencia lo ofrece; pendiente de decidir).
+- Plantillas propias de página.
+- El botón "+" de nueva pestaña o de "Nueva nota" del explorador de Obsidian: no se pueden ampliar desde un plugin; se usan el menú de carpeta, el icono lateral y el comando.
 
 ## Preguntas abiertas
-- [ ] ¿Qué tamaños y fondos son imprescindibles?
-- [ ] ¿Plantillas propias (por ejemplo, una página de agenda)?
-- [ ] ¿Nombre por defecto (fecha, título de la nota…)?
+- [ ] ¿Hace falta lienzo infinito?
+- [ ] ¿Más campos en la portada (autor, imagen)?
