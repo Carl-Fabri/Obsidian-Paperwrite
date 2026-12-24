@@ -1,5 +1,6 @@
 import { debounce, normalizePath, Plugin, TFile } from "obsidian";
-import { DEFAULT_SETTINGS, MiPluginSettings, MiPluginSettingTab, TemaEditor } from "./settings";
+import { HerramientaTinta } from "./ink/tipos";
+import { CLAVES_COLOR, DEFAULT_SETTINGS, MAX_PERSONALIZADOS, MiPluginSettings, MiPluginSettingTab, TemaEditor } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
 import { SelectorPdfModal } from "./vistas/modales";
 
@@ -99,6 +100,39 @@ export default class MiPlugin extends Plugin {
 		for (const clave of Object.keys(DEFAULT_SETTINGS) as (keyof MiPluginSettings)[]) {
 			if (guardados[clave] !== undefined) Object.assign(this.settings, { [clave]: guardados[clave] });
 		}
+		// Quien tenía las paletas antiguas de 4 colores pasa a las nuevas de 5.
+		const antiguas: Record<"coloresBoligrafo" | "coloresResaltador", string> = {
+			coloresBoligrafo: "#1e1e1e,#2563eb,#dc2626,#16a34a",
+			coloresResaltador: "#facc15,#4ade80,#f472b6,#60a5fa",
+		};
+		for (const [clave, antigua] of Object.entries(antiguas) as [keyof typeof antiguas, string][]) {
+			if (this.settings[clave].join(",") === antigua) this.settings[clave] = [...DEFAULT_SETTINGS[clave]];
+		}
+	}
+
+	/** Colores de la barra para una herramienta: predeterminados y luego personalizados. */
+	coloresDe(tinta: HerramientaTinta): { predeterminados: string[]; personalizados: string[] } {
+		const claves = CLAVES_COLOR[tinta];
+		return { predeterminados: this.settings[claves.predeterminados], personalizados: this.settings[claves.personalizados] };
+	}
+
+	async agregarColorPersonalizado(tinta: HerramientaTinta, color: string) {
+		const claves = CLAVES_COLOR[tinta];
+		const normal = color.toLowerCase();
+		const { predeterminados, personalizados } = this.coloresDe(tinta);
+		if (![...predeterminados, ...personalizados].some((c) => c.toLowerCase() === normal)) {
+			this.settings[claves.personalizados] = [...personalizados, normal].slice(-MAX_PERSONALIZADOS);
+		}
+		this.settings[claves.ultimo] = normal;
+		await this.saveSettings();
+	}
+
+	async quitarColorPersonalizado(tinta: HerramientaTinta, color: string) {
+		const claves = CLAVES_COLOR[tinta];
+		this.settings[claves.personalizados] = this.settings[claves.personalizados].filter(
+			(c) => c.toLowerCase() !== color.toLowerCase()
+		);
+		await this.saveSettings();
 	}
 
 	async saveSettings() {

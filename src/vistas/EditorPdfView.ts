@@ -52,7 +52,7 @@ export class EditorPdfView extends FileView {
 	constructor(leaf: WorkspaceLeaf, private plugin: MiPlugin) {
 		super(leaf);
 		const s = plugin.settings;
-		this.colores = { boligrafo: s.coloresBoligrafo[0], resaltador: s.coloresResaltador[0] };
+		this.colores = { boligrafo: s.colorBoligrafo, resaltador: s.colorResaltador };
 		this.grosores = { boligrafo: s.grosorBoligrafo, resaltador: s.grosorResaltador };
 
 		this.scope = new Scope(this.app.scope);
@@ -95,9 +95,20 @@ export class EditorPdfView extends FileView {
 				if (h !== "borrador") this.ocultarCursorBorrador();
 				this.actualizarBarra();
 			},
-			elegirColor: (c) => {
-				if (this.herramienta !== "borrador") this.colores[this.herramienta] = c;
-				this.actualizarBarra();
+			elegirColor: (c) => this.elegirColor(c),
+			agregarColor: (c) => {
+				if (this.herramienta === "borrador") return;
+				this.colores[this.herramienta] = c.toLowerCase();
+				void this.plugin.agregarColorPersonalizado(this.herramienta, c).then(() => this.actualizarBarra());
+			},
+			quitarColor: (c) => {
+				if (this.herramienta === "borrador") return;
+				const tinta = this.herramienta;
+				void this.plugin.quitarColorPersonalizado(tinta, c).then(() => {
+					new Notice(`Color ${c} quitado de la paleta.`);
+					if (this.colores[tinta].toLowerCase() === c.toLowerCase()) this.elegirColor(this.plugin.coloresDe(tinta).predeterminados[0]);
+					this.actualizarBarra();
+				});
 			},
 			elegirTamano: (v) => this.elegirTamano(v),
 			elegirModoBorrador: (m) => {
@@ -417,6 +428,15 @@ export class EditorPdfView extends FileView {
 		this.cursorBorrador?.addClass("mp-oculto");
 	}
 
+	/** Cambia el color de la herramienta actual y lo recuerda para la próxima vez. */
+	private elegirColor(color: string) {
+		if (this.herramienta === "borrador") return;
+		this.colores[this.herramienta] = color;
+		this.plugin.settings[this.herramienta === "boligrafo" ? "colorBoligrafo" : "colorResaltador"] = color;
+		this.plugin.guardarAjustesPronto();
+		this.actualizarBarra();
+	}
+
 	/**
 	 * Cambia el grosor de la herramienta actual (o el tamaño del borrador) y lo
 	 * recuerda como valor inicial para la próxima vez.
@@ -481,7 +501,8 @@ export class EditorPdfView extends FileView {
 		const s = this.plugin.settings;
 		this.barra.actualizar({
 			herramienta: h,
-			colores: tinta === "resaltador" ? s.coloresResaltador : s.coloresBoligrafo,
+			colores: this.plugin.coloresDe(tinta).predeterminados,
+			personalizados: this.plugin.coloresDe(tinta).personalizados,
 			color: this.colores[tinta],
 			tamano:
 				h === "borrador"

@@ -4,6 +4,8 @@ import type { Herramienta, LimitesTamano, ModoBorrador } from "../ink/tipos";
 export interface AccionesBarra {
 	elegirHerramienta(h: Herramienta): void;
 	elegirColor(color: string): void;
+	agregarColor(color: string): void;
+	quitarColor(color: string): void;
 	/** Grosor del bolígrafo o resaltador, o radio del borrador. */
 	elegirTamano(valor: number): void;
 	elegirModoBorrador(modo: ModoBorrador): void;
@@ -20,6 +22,8 @@ export interface EstadoBarra {
 	herramienta: Herramienta;
 	/** Colores de la herramienta actual (sin uso con el borrador). */
 	colores: string[];
+	/** Colores añadidos por el usuario (se pueden quitar con una pulsación larga). */
+	personalizados: string[];
 	color: string;
 	/** Control de tamaño de la herramienta actual, o null si no tiene. */
 	tamano: EstadoTamano | null;
@@ -44,6 +48,9 @@ export interface EstadoTamano extends LimitesTamano {
 /** Diámetro máximo, en px, de las muestras de tamaño de la barra. */
 const MUESTRA_MAX_PX = 22;
 
+/** Milisegundos de pulsación para quitar un color personalizado. */
+const PULSACION_QUITAR_MS = 600;
+
 const HERRAMIENTAS: { id: Herramienta; icono: string; nombre: string }[] = [
 	{ id: "boligrafo", icono: "pen", nombre: "Bolígrafo" },
 	{ id: "resaltador", icono: "highlighter", nombre: "Resaltador" },
@@ -54,6 +61,7 @@ const HERRAMIENTAS: { id: Herramienta; icono: string; nombre: string }[] = [
 export class BarraHerramientas {
 	private botonesHerramienta = new Map<Herramienta, HTMLButtonElement>();
 	private grupoColores: HTMLElement;
+	private selectorColor: HTMLInputElement;
 	private grupoModoBorrador: HTMLElement;
 	private botonesModo = new Map<ModoBorrador, HTMLButtonElement>();
 	private grupoTamano: HTMLElement;
@@ -82,6 +90,9 @@ export class BarraHerramientas {
 		}
 
 		this.grupoColores = barra.createDiv({ cls: "mp-grupo" });
+		// Selector de color del sistema, oculto; lo abre el botón + de la paleta.
+		this.selectorColor = barra.createEl("input", { type: "color", cls: "mp-selector-color" });
+		this.selectorColor.addEventListener("change", () => acciones.agregarColor(this.selectorColor.value));
 
 		// Modo del borrador (solo visible con el borrador).
 		this.grupoModoBorrador = barra.createDiv({ cls: "mp-grupo mp-segmentado" });
@@ -129,7 +140,7 @@ export class BarraHerramientas {
 
 		const conTinta = e.herramienta !== "borrador";
 		this.grupoColores.toggleClass("mp-oculto", !conTinta);
-		if (conTinta) this.pintarColores(e.colores, e.color);
+		if (conTinta) this.pintarColores(e.colores, e.personalizados, e.color);
 
 		this.grupoModoBorrador.toggleClass("mp-oculto", conTinta);
 		for (const [modo, b] of this.botonesModo) b.toggleClass("is-active", modo === e.modoBorrador);
@@ -184,20 +195,53 @@ export class BarraHerramientas {
 		this.tamanoTexto.setText(`${formatear(t.valor)} ${t.unidad}`);
 	}
 
-	/** Recrea las muestras de color solo si cambió la lista. */
-	private pintarColores(colores: string[], actual: string) {
-		const claves = colores.join(",");
+	/** Recrea las muestras de color solo si cambió alguna lista. */
+	private pintarColores(colores: string[], personalizados: string[], actual: string) {
+		const claves = `${colores.join(",")}|${personalizados.join(",")}`;
 		if (claves !== this.clavesColores) {
 			this.clavesColores = claves;
 			this.grupoColores.empty();
-			for (const color of colores) {
-				const b = this.grupoColores.createEl("button", { cls: "mp-color", attr: { "aria-label": color, "data-color": color } });
-				b.style.setProperty("--mp-color", color);
-				b.addEventListener("click", () => this.acciones.elegirColor(color));
-			}
+			for (const color of colores) this.muestraColor(color, false);
+			if (personalizados.length > 0) this.grupoColores.createDiv({ cls: "mp-separador" });
+			for (const color of personalizados) this.muestraColor(color, true);
+			const mas = this.boton(this.grupoColores, "plus", "Añadir un color personalizado", () => {
+				this.selectorColor.value = actual || "#7c3aed";
+				this.selectorColor.click();
+			});
+			mas.addClass("mp-color-mas");
 		}
 		this.grupoColores.querySelectorAll<HTMLElement>(".mp-color").forEach((b) => {
 			b.toggleClass("is-active", b.dataset.color?.toLowerCase() === actual.toLowerCase());
+		});
+	}
+
+	private muestraColor(color: string, personalizado: boolean) {
+		const nombre = personalizado ? `${color} (mantén pulsado para quitarlo)` : color;
+		const b = this.grupoColores.createEl("button", { cls: "mp-color", attr: { "aria-label": nombre, "data-color": color } });
+		b.style.setProperty("--mp-color", color);
+		b.addEventListener("click", () => this.acciones.elegirColor(color));
+		if (!personalizado) return;
+
+		b.addClass("mp-personalizado");
+		// Pulsación larga (dedo o lápiz) o clic derecho: quitar el color.
+		let temporizador: number | null = null;
+		const cancelar = () => {
+			if (temporizador !== null) window.clearTimeout(temporizador);
+			temporizador = null;
+		};
+		b.addEventListener("pointerdown", () => {
+			cancelar();
+			temporizador = window.setTimeout(() => {
+				temporizador = null;
+				this.acciones.quitarColor(color);
+			}, PULSACION_QUITAR_MS);
+		});
+		b.addEventListener("pointerup", cancelar);
+		b.addEventListener("pointerleave", cancelar);
+		b.addEventListener("contextmenu", (e) => {
+			e.preventDefault();
+			cancelar();
+			this.acciones.quitarColor(color);
 		});
 	}
 

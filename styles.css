@@ -120,6 +120,30 @@
 	outline-offset: 2px;
 }
 
+/* Selector de color del sistema: invisible, pero presente para poder abrirlo. */
+.mp-selector-color {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.mp-separador {
+	width: 1px;
+	height: 24px;
+	margin: 0 4px;
+	background: var(--mp-borde);
+}
+
+/* Muestras de colores personalizados en los ajustes del plugin. */
+.mp-color-ajuste {
+	background: var(--mp-color) !important;
+	color: #ffffff;
+	border-radius: 50%;
+	border: 2px solid var(--background-modifier-border);
+}
+
 .mp-tamano {
 	width: 110px;
 }

@@ -1,5 +1,5 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
-import { LIMITES_BORRADOR, LIMITES_GROSOR, ModoBorrador } from "./ink/tipos";
+import { HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, ModoBorrador } from "./ink/tipos";
 import type MiPlugin from "./main";
 
 /** "auto" sigue el tema de Obsidian. */
@@ -10,9 +10,15 @@ export interface MiPluginSettings {
 	/** Tema del editor de PDF. */
 	temaEditor: TemaEditor;
 
-	/** Colores que aparecen en la barra (hexadecimal). */
+	/** Colores predeterminados de la barra (hexadecimal). */
 	coloresBoligrafo: string[];
 	coloresResaltador: string[];
+	/** Colores añadidos por el usuario, que aparecen después de los predeterminados. */
+	personalizadosBoligrafo: string[];
+	personalizadosResaltador: string[];
+	/** Último color usado con cada herramienta. */
+	colorBoligrafo: string;
+	colorResaltador: string;
 	/** Grosor inicial de cada herramienta, en puntos PDF. */
 	grosorBoligrafo: number;
 	grosorResaltador: number;
@@ -36,8 +42,14 @@ export interface MiPluginSettings {
 export const DEFAULT_SETTINGS: MiPluginSettings = {
 	temaEditor: "auto",
 
-	coloresBoligrafo: ["#1e1e1e", "#2563eb", "#dc2626", "#16a34a"],
-	coloresResaltador: ["#facc15", "#4ade80", "#f472b6", "#60a5fa"],
+	// Negro, azul, rojo, verde y naranja.
+	coloresBoligrafo: ["#1e1e1e", "#2563eb", "#dc2626", "#16a34a", "#f97316"],
+	// Amarillo, verde, rosa, azul y naranja.
+	coloresResaltador: ["#facc15", "#4ade80", "#f472b6", "#60a5fa", "#fb923c"],
+	personalizadosBoligrafo: [],
+	personalizadosResaltador: [],
+	colorBoligrafo: "#1e1e1e",
+	colorResaltador: "#facc15",
 	grosorBoligrafo: 1.5,
 	grosorResaltador: 12,
 
@@ -56,6 +68,14 @@ type ClaveBooleano = { [K in keyof MiPluginSettings]: MiPluginSettings[K] extend
 type ClaveColores = "coloresBoligrafo" | "coloresResaltador";
 
 const COLOR_HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+/** Máximo de colores personalizados por herramienta (al pasarlo se quita el más antiguo). */
+export const MAX_PERSONALIZADOS = 8;
+
+/** Claves de ajustes de color de cada herramienta. */
+export const CLAVES_COLOR = {
+	boligrafo: { predeterminados: "coloresBoligrafo", personalizados: "personalizadosBoligrafo", ultimo: "colorBoligrafo" },
+	resaltador: { predeterminados: "coloresResaltador", personalizados: "personalizadosResaltador", ultimo: "colorResaltador" },
+} as const satisfies Record<HerramientaTinta, Record<string, keyof MiPluginSettings>>;
 
 /** Pestaña de ajustes que aparece en Ajustes → Mi Plugin. */
 export class MiPluginSettingTab extends PluginSettingTab {
@@ -82,7 +102,9 @@ export class MiPluginSettingTab extends PluginSettingTab {
 		this.deslizador("grosorBoligrafo", "Grosor del bolígrafo", "Grosor inicial, en puntos. La presión del lápiz lo hace variar.", boligrafo.min, boligrafo.max, boligrafo.paso);
 		this.deslizador("grosorResaltador", "Grosor del resaltador", "Grosor inicial, en puntos.", resaltador.min, resaltador.max, resaltador.paso);
 		this.colores("coloresBoligrafo", "Colores del bolígrafo");
+		this.personalizados("boligrafo", "Colores personalizados del bolígrafo");
 		this.colores("coloresResaltador", "Colores del resaltador");
+		this.personalizados("resaltador", "Colores personalizados del resaltador");
 
 		this.titulo("Borrador");
 		new Setting(this.containerEl)
@@ -137,6 +159,37 @@ export class MiPluginSettingTab extends PluginSettingTab {
 				t.setValue(this.plugin.settings[clave].join(", ")).onChange(async (v) => {
 					const validos = v.split(",").map((c) => c.trim()).filter((c) => COLOR_HEX.test(c));
 					await this.guardar(clave, validos.length > 0 ? validos : DEFAULT_SETTINGS[clave]);
+				})
+			);
+	}
+
+	/** Lista de colores personalizados con botón para quitar cada uno y selector para añadir. */
+	private personalizados(tinta: HerramientaTinta, nombre: string) {
+		const lista = this.plugin.settings[CLAVES_COLOR[tinta].personalizados];
+		const ajuste = new Setting(this.containerEl)
+			.setName(nombre)
+			.setDesc(
+				lista.length === 0
+					? "Todavía no hay ninguno. Añádelos aquí o con el botón + de la barra del editor."
+					: "Pulsa un color para quitarlo. También puedes añadirlos con el botón + del editor."
+			);
+		for (const color of lista) {
+			ajuste.addExtraButton((b) => {
+				b.setIcon("x").setTooltip(`Quitar ${color}`).onClick(async () => {
+					await this.plugin.quitarColorPersonalizado(tinta, color);
+					this.display();
+				});
+				b.extraSettingsEl.addClass("mp-color-ajuste");
+				b.extraSettingsEl.style.setProperty("--mp-color", color);
+			});
+		}
+		let elegido = "#7c3aed";
+		ajuste
+			.addColorPicker((c) => c.setValue(elegido).onChange((v) => (elegido = v)))
+			.addButton((b) =>
+				b.setButtonText("Añadir").onClick(async () => {
+					await this.plugin.agregarColorPersonalizado(tinta, elegido);
+					this.display();
 				})
 			);
 	}
