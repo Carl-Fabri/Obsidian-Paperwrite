@@ -506,3 +506,122 @@
 		align-items: center;
 	}
 }
+
+/* ── Galería de PDF en las notas ───────────────────────────────────────────── */
+
+.mp-galeria {
+	margin: 0.5em 0;
+}
+
+.mp-galeria-cabecera {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-bottom: 10px;
+}
+
+.mp-galeria-titulo {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: var(--font-semibold);
+}
+
+.mp-galeria-icono {
+	display: flex;
+	color: var(--text-muted);
+}
+
+.mp-galeria-carpeta {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.mp-galeria-nuevo {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
+
+.mp-galeria-nuevo .svg-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.mp-galeria-rejilla {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 12px;
+}
+
+.mp-galeria-tarjeta {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	cursor: pointer;
+	transition: border-color 0.15s, transform 0.15s;
+}
+
+.mp-galeria-tarjeta:hover,
+.mp-galeria-tarjeta:focus-visible {
+	border-color: var(--interactive-accent);
+	transform: translateY(-1px);
+}
+
+.mp-galeria-miniatura {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 3 / 4;
+	overflow: hidden;
+	background: var(--background-primary-alt);
+	color: var(--text-faint);
+}
+
+.mp-galeria-miniatura .svg-icon {
+	width: 32px;
+	height: 32px;
+}
+
+.mp-galeria-miniatura.con-imagen {
+	align-items: flex-start;
+	background: #ffffff;
+}
+
+.mp-galeria-miniatura img {
+	width: 100%;
+	height: auto;
+	margin: 0;
+	border-radius: 0;
+	pointer-events: none;
+}
+
+.mp-galeria-pie {
+	padding: 8px 10px;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.mp-galeria-nombre {
+	overflow: hidden;
+	font-weight: var(--font-medium);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mp-galeria-fecha {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.mp-galeria-vacia {
+	padding: 16px;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	color: var(--text-muted);
+	text-align: center;
+}

@@ -5,6 +5,7 @@ import { NuevoPdfModal } from "./vistas/NuevoPdfModal";
 import { HerramientaTinta } from "./ink/tipos";
 import { CLAVES_COLOR, DEFAULT_SETTINGS, MAX_PERSONALIZADOS, MiPluginSettings, MiPluginSettingTab, TemaEditor } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
+import { BLOQUE_GALERIA, PLANTILLA_GALERIA, procesarGaleria } from "./vistas/GaleriaPdf";
 import { SelectorPdfModal } from "./vistas/modales";
 
 export default class MiPlugin extends Plugin {
@@ -46,6 +47,16 @@ export default class MiPlugin extends Plugin {
 		this.comandoDeEditor("insertar-pagina", "Insertar una página después de la actual", (v) => void v.insertarPagina("despues"));
 		this.comandoDeEditor("insertar-pagina-antes", "Insertar una página antes de la actual", (v) => void v.insertarPagina("antes"));
 		this.comandoDeEditor("abrir-rueda", "Mostrar la rueda de herramientas", (v) => v.abrirRueda());
+		// Galería de PDF incrustable en las notas.
+		this.registerMarkdownCodeBlockProcessor(BLOQUE_GALERIA, (fuente, el, ctx) => procesarGaleria(this, fuente, el, ctx));
+		this.addCommand({
+			id: "insertar-galeria-pdf",
+			name: "Insertar galería de PDF en la nota",
+			editorCallback: (editor) => {
+				const alInicio = editor.getCursor("from").ch === 0;
+				editor.replaceSelection(`${alInicio ? "" : "\n"}${PLANTILLA_GALERIA}`);
+			},
+		});
 		this.addCommand({
 			id: "alternar-tema-editor",
 			name: "Alternar tema claro/oscuro del editor",
