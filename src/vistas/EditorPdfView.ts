@@ -33,7 +33,8 @@ export class EditorPdfView extends FileView {
 	/** Se insertaron o eliminaron páginas desde el último guardado. */
 	private paginasModificadas = false;
 	private doc: DocumentoPdf | null = null;
-	private ajustarAlAncho = true;
+	/** Ajusta el zoom al ancho de la pestaña. Por defecto se abre al 100 %. */
+	private ajustarAlAncho = false;
 	private paginaActual = 1;
 	private guardando = false;
 
@@ -173,6 +174,8 @@ export class EditorPdfView extends FileView {
 		);
 
 		this.registerDomEvent(this.contenedor, "scroll", () => this.detectarPaginaActual());
+		// Ctrl + rueda (o pellizco en el touchpad): hacia arriba acerca, hacia abajo aleja.
+		this.registerDomEvent(this.contenedor, "wheel", (e) => this.zoomConRueda(e), { passive: false });
 		this.registerDomEvent(this.contenedor, "pointermove", (e) => this.moverCursorBorrador(e));
 		this.registerDomEvent(this.contenedor, "pointerleave", () => this.ocultarCursorBorrador());
 		// En modo automático, seguir los cambios de tema de Obsidian.
@@ -322,6 +325,16 @@ export class EditorPdfView extends FileView {
 		for (const p of this.paginas.paginas) this.dibujarTinta(p);
 		this.paginas.programarRender(retrasoRender);
 		this.actualizarBarra();
+	}
+
+	private zoomConRueda(e: WheelEvent) {
+		if (!e.ctrlKey && !e.metaKey) return;
+		e.preventDefault();
+		// deltaY < 0 al girar hacia arriba. Se usa una exponencial para que el
+		// paso sea parecido con ratón (saltos grandes) y con touchpad (pequeños).
+		const pixeles = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? e.deltaY * 16 : e.deltaY;
+		const factor = Math.exp(-limitar(pixeles, -100, 100) * 0.002);
+		this.cambiarEscala(this.paginas.escala * factor, e.clientX, e.clientY, 150);
 	}
 
 	// ── Trazos ────────────────────────────────────────────────────────────────
