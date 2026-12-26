@@ -33,9 +33,13 @@ export interface DocumentoPdf {
 	destroy(): Promise<void>;
 }
 
+/** Parte de pdf.js que usa el plugin (loadPdfJs() no declara tipos). */
+interface PdfJs {
+	getDocument(opciones: { data: Uint8Array }): { promise: Promise<DocumentoPdf> };
+}
+
 /** Abre un PDF a partir de sus bytes. Copia el buffer porque pdf.js lo transfiere al worker. */
 export async function abrirPdf(bytes: ArrayBuffer): Promise<DocumentoPdf> {
-	const pdfjs = await loadPdfJs();
-	const tarea = pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) });
-	return (await tarea.promise) as DocumentoPdf;
+	const pdfjs = (await loadPdfJs()) as PdfJs;
+	return pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)) }).promise;
 }

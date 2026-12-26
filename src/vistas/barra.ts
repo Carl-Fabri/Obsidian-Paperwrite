@@ -158,7 +158,7 @@ export class BarraHerramientas {
 
 		this.zoomEl.setText(`${Math.round(e.zoom * 100)}%`);
 		this.pagina = e.pagina;
-		if (document.activeElement !== this.paginaEl) this.paginaEl.value = String(e.pagina);
+		if (this.paginaEl.doc.activeElement !== this.paginaEl) this.paginaEl.value = String(e.pagina);
 		this.paginaEl.max = String(e.totalPaginas);
 		this.totalEl.setText(`/ ${e.totalPaginas}`);
 

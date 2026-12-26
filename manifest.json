@@ -2,7 +2,7 @@
 	"id": "mi-plugin",
 	"name": "Mi Plugin",
 	"version": "0.1.0",
-	"minAppVersion": "1.4.0",
+	"minAppVersion": "1.5.7",
 	"description": "Crea y edita PDF dentro de tu bóveda, y anótalos a mano con lápiz (pensado para tablets Samsung con S Pen).",
 	"author": "Carlos Fabricio",
 	"authorUrl": "https://github.com/Carl-Fabri",

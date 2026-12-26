@@ -70,8 +70,7 @@ async function dibujarPortada(doc: PDFDocument, pagina: PDFPage, p: OpcionesPort
 		case "franja": {
 			const altoFranja = alto * 0.38;
 			pagina.drawRectangle({ x: 0, y: alto - altoFranja, width: ancho, height: altoFranja, color });
-			let y = alto - altoFranja / 2 + 14;
-			y = textoIzquierda(pagina, negrita, titulo, 36, anchoTexto, margen, y, sobreColor);
+			textoIzquierda(pagina, negrita, titulo, 36, anchoTexto, margen, alto - altoFranja / 2 + 14, sobreColor);
 			if (subtitulo) textoIzquierda(pagina, normal, subtitulo, 15, anchoTexto, margen, alto - altoFranja - 32, oscuro);
 			if (fecha) textoIzquierda(pagina, normal, fecha, 12, anchoTexto, margen, margen, gris);
 			break;

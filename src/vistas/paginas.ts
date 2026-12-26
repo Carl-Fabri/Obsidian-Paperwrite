@@ -183,7 +183,7 @@ export class GestorPaginas {
 		);
 
 		// Se pinta en un canvas aparte y se copia al terminar, para evitar parpadeos.
-		const temporal = document.createElement("canvas");
+		const temporal = createEl("canvas");
 		temporal.width = Math.floor(vp.width * densidad);
 		temporal.height = Math.floor(vp.height * densidad);
 		const ctx = temporal.getContext("2d");

@@ -156,7 +156,7 @@ export default class MiPlugin extends Plugin {
 	/** Tema efectivo del editor: en "auto" sigue el tema de Obsidian. */
 	temaOscuro(): boolean {
 		const tema = this.settings.temaEditor;
-		return tema === "auto" ? document.body.hasClass("theme-dark") : tema === "oscuro";
+		return tema === "auto" ? activeDocument.body.hasClass("theme-dark") : tema === "oscuro";
 	}
 
 	/** Guarda el tema elegido y lo aplica a todos los editores abiertos. */
@@ -169,7 +169,7 @@ export default class MiPlugin extends Plugin {
 	/** Copia el PDF original a <carpeta del plugin>/copias antes de sobrescribirlo. */
 	async guardarCopiaSeguridad(archivo: TFile, bytes: ArrayBuffer) {
 		const adaptador = this.app.vault.adapter;
-		const carpeta = normalizePath(`${this.manifest.dir ?? `.obsidian/plugins/${this.manifest.id}`}/copias`);
+		const carpeta = normalizePath(`${this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`}/copias`);
 		if (!(await adaptador.exists(carpeta))) await adaptador.mkdir(carpeta);
 		const fecha = new Date().toISOString().replace(/[:.]/g, "-");
 		await adaptador.writeBinary(normalizePath(`${carpeta}/${archivo.basename}-${fecha}.pdf`), bytes);
@@ -177,7 +177,7 @@ export default class MiPlugin extends Plugin {
 
 	/** Carga los ajustes guardados; descarta claves que ya no existen. */
 	async loadSettings() {
-		const guardados: Partial<MiPluginSettings> = (await this.loadData()) ?? {};
+		const guardados = ((await this.loadData()) ?? {}) as Partial<MiPluginSettings>;
 		this.settings = { ...DEFAULT_SETTINGS };
 		for (const clave of Object.keys(DEFAULT_SETTINGS) as (keyof MiPluginSettings)[]) {
 			if (guardados[clave] !== undefined) Object.assign(this.settings, { [clave]: guardados[clave] });

@@ -253,7 +253,7 @@ function miniatura(plugin: MiPlugin, archivo: TFile): Promise<string | null> {
 			const base = pagina.getViewport({ scale: 1 });
 			const escala = (ANCHO_MINIATURA * Math.min(window.devicePixelRatio || 1, 2)) / base.width;
 			const vista = pagina.getViewport({ scale: escala });
-			const canvas = document.createElement("canvas");
+			const canvas = createEl("canvas");
 			canvas.width = Math.ceil(vista.width);
 			canvas.height = Math.ceil(vista.height);
 			const ctx = canvas.getContext("2d");
@@ -264,7 +264,7 @@ function miniatura(plugin: MiPlugin, archivo: TFile): Promise<string | null> {
 			pagina.cleanup();
 			const url = canvas.toDataURL("image/jpeg", 0.85);
 			if (cacheMiniaturas.size >= MAX_MINIATURAS_EN_CACHE) {
-				const primera = cacheMiniaturas.keys().next().value;
+				const [primera] = cacheMiniaturas.keys();
 				if (primera !== undefined) cacheMiniaturas.delete(primera);
 			}
 			cacheMiniaturas.set(clave, url);

@@ -63,7 +63,7 @@ export class RuedaHerramientas {
 		this.exterior = this.colocar(acciones, RADIO_EXTERIOR, "mp-rueda-opcion");
 		this.interior = this.colocar(colores, RADIO_INTERIOR, "mp-rueda-color");
 		// En el siguiente ciclo, para no capturar el propio toque que abrió la rueda.
-		window.setTimeout(() => document.addEventListener("pointerdown", this.alTocarFuera, true), 0);
+		window.setTimeout(() => this.padre.doc.addEventListener("pointerdown", this.alTocarFuera, true), 0);
 	}
 
 	/** Resalta la opción hacia la que apunta (x, y), según el ángulo y la distancia al centro. */
@@ -101,7 +101,7 @@ export class RuedaHerramientas {
 	}
 
 	cerrar() {
-		document.removeEventListener("pointerdown", this.alTocarFuera, true);
+		this.padre.doc.removeEventListener("pointerdown", this.alTocarFuera, true);
 		this.el?.remove();
 		this.el = null;
 		this.exterior = [];
