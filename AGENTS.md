@@ -3,7 +3,7 @@
 Este archivo es la **fuente principal de contexto** para cualquier IA que trabaje en este repositorio (Claude, Codex, Gemini, Copilot, Cursor…). `CLAUDE.md`, `GEMINI.md` y `.github/copilot-instructions.md` solo apuntan aquí.
 
 ## Qué es el proyecto
-Plugin de **Obsidian** en **TypeScript** para **crear y editar PDF con páginas y anotarlos a mano con el S Pen** de una tablet **Samsung Galaxy Tab S FE** (Obsidian para Android). Nombre provisional: "Mi Plugin" (id `mi-plugin`).
+Plugin de **Obsidian** en **TypeScript** para **crear y editar PDF con páginas y anotarlos a mano con el S Pen** de una tablet **Samsung Galaxy Tab S FE** (Obsidian para Android). Se llama **Paperwrite** (id `paperwrite`) y es de código abierto (MIT).
 
 ## Antes de escribir código, lee
 1. [`specs/constitucion.md`](specs/constitucion.md) — reglas obligatorias.
@@ -30,8 +30,9 @@ Plugin de **Obsidian** en **TypeScript** para **crear y editar PDF con páginas 
 npm install
 npm run dev     # compila en modo observación
 npm run build   # comprueba tipos (tsc) y genera main.js
+npm run lint    # reglas de la revisión de Obsidian
 ```
-Comprueba siempre que `npm run build` pasa antes de dar una tarea por terminada.
+Comprueba siempre que `npm run build` y `npm run lint` pasan (sin errores) antes de dar una tarea por terminada.
 
 ## Estructura
 ```

@@ -67,4 +67,5 @@ src/
 | 2026-12-21 | Trazos guardados en coordenadas PDF; al guardar se dibujan como vectores dentro de la página (pdf-lib) | Aceptada (primera versión) |
 | 2026-12-21 | El plugin gestiona el desplazamiento/zoom con los dedos (`touch-action: none`) para controlar el rechazo de palma | Aceptada |
 | 2026-12-22 | Tema oscuro del editor por filtro CSS sobre la página (solo visual) | Aceptada |
+| 2026-12-26 | El plugin se llama Paperwrite: id `paperwrite`, vista `paperwrite-editor-pdf`, clave de página `/PaperwriteFondo` (se sigue leyendo `/MiPluginFondo`) | Propuesta (nombre por confirmar) |
 | — | Guardar también como anotaciones PDF editables (Ink) | Pendiente |
