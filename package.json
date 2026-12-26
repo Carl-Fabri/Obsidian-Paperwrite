@@ -1,6 +1,6 @@
 {
-	"name": "mi-plugin",
-	"version": "0.1.0",
+	"name": "paperwrite",
+	"version": "1.0.0",
 	"description": "Plugin de Obsidian para crear, editar y anotar PDF con lápiz (S Pen).",
 	"main": "main.js",
 	"scripts": {

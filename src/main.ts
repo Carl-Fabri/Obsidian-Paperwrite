@@ -3,13 +3,13 @@ import { asegurarCarpeta, asociarExtensionPdf, esPdf, mensajeError, rutaLibre, V
 import { crearPdf } from "./pdf/crear";
 import { NuevoPdfModal } from "./vistas/NuevoPdfModal";
 import { HerramientaTinta } from "./ink/tipos";
-import { CLAVES_COLOR, DEFAULT_SETTINGS, MAX_PERSONALIZADOS, MiPluginSettings, MiPluginSettingTab, TemaEditor } from "./settings";
+import { CLAVES_COLOR, DEFAULT_SETTINGS, MAX_PERSONALIZADOS, PaperwriteSettings, PaperwriteSettingTab, TemaEditor } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
 import { BLOQUE_GALERIA, PLANTILLA_GALERIA, procesarGaleria } from "./vistas/GaleriaPdf";
 import { SelectorPdfModal } from "./vistas/modales";
 
-export default class MiPlugin extends Plugin {
-	settings: MiPluginSettings;
+export default class PaperwritePlugin extends Plugin {
+	settings: PaperwriteSettings;
 
 	async onload() {
 		await this.loadSettings();
@@ -93,7 +93,7 @@ export default class MiPlugin extends Plugin {
 			})
 		);
 
-		this.addSettingTab(new MiPluginSettingTab(this.app, this));
+		this.addSettingTab(new PaperwriteSettingTab(this.app, this));
 	}
 
 	elegirPdf() {
@@ -177,9 +177,9 @@ export default class MiPlugin extends Plugin {
 
 	/** Carga los ajustes guardados; descarta claves que ya no existen. */
 	async loadSettings() {
-		const guardados = ((await this.loadData()) ?? {}) as Partial<MiPluginSettings>;
+		const guardados = ((await this.loadData()) ?? {}) as Partial<PaperwriteSettings>;
 		this.settings = { ...DEFAULT_SETTINGS };
-		for (const clave of Object.keys(DEFAULT_SETTINGS) as (keyof MiPluginSettings)[]) {
+		for (const clave of Object.keys(DEFAULT_SETTINGS) as (keyof PaperwriteSettings)[]) {
 			if (guardados[clave] !== undefined) Object.assign(this.settings, { [clave]: guardados[clave] });
 		}
 		// Quien tenía las paletas antiguas de 4 colores pasa a las nuevas de 5.

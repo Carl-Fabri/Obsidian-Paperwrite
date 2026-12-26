@@ -1,14 +1,14 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type { AccionBotonLapiz } from "./ink/entrada";
 import { HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, ModoBorrador } from "./ink/tipos";
-import type MiPlugin from "./main";
+import type PaperwritePlugin from "./main";
 import type { PreferenciasNuevoPdf } from "./vistas/NuevoPdfModal";
 
 /** "auto" sigue el tema de Obsidian. */
 export type TemaEditor = "auto" | "claro" | "oscuro";
 
 /** Ajustes que el plugin guarda en data.json. */
-export interface MiPluginSettings {
+export interface PaperwriteSettings {
 	/** Tema del editor de PDF. */
 	temaEditor: TemaEditor;
 
@@ -59,7 +59,7 @@ export interface MiPluginSettings {
 	nuevoPdf: PreferenciasNuevoPdf;
 }
 
-export const DEFAULT_SETTINGS: MiPluginSettings = {
+export const DEFAULT_SETTINGS: PaperwriteSettings = {
 	temaEditor: "auto",
 
 	// Negro, azul, rojo, verde y naranja.
@@ -100,8 +100,8 @@ export const DEFAULT_SETTINGS: MiPluginSettings = {
 	},
 };
 
-type ClaveNumero = { [K in keyof MiPluginSettings]: MiPluginSettings[K] extends number ? K : never }[keyof MiPluginSettings];
-type ClaveBooleano = { [K in keyof MiPluginSettings]: MiPluginSettings[K] extends boolean ? K : never }[keyof MiPluginSettings];
+type ClaveNumero = { [K in keyof PaperwriteSettings]: PaperwriteSettings[K] extends number ? K : never }[keyof PaperwriteSettings];
+type ClaveBooleano = { [K in keyof PaperwriteSettings]: PaperwriteSettings[K] extends boolean ? K : never }[keyof PaperwriteSettings];
 type ClaveColores = "coloresBoligrafo" | "coloresResaltador";
 
 const COLOR_HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -112,11 +112,11 @@ export const MAX_PERSONALIZADOS = 8;
 export const CLAVES_COLOR = {
 	boligrafo: { predeterminados: "coloresBoligrafo", personalizados: "personalizadosBoligrafo", ultimo: "colorBoligrafo" },
 	resaltador: { predeterminados: "coloresResaltador", personalizados: "personalizadosResaltador", ultimo: "colorResaltador" },
-} as const satisfies Record<HerramientaTinta, Record<string, keyof MiPluginSettings>>;
+} as const satisfies Record<HerramientaTinta, Record<string, keyof PaperwriteSettings>>;
 
-/** Pestaña de ajustes que aparece en Ajustes → Mi Plugin. */
-export class MiPluginSettingTab extends PluginSettingTab {
-	constructor(app: App, private plugin: MiPlugin) {
+/** Pestaña de ajustes que aparece en Ajustes → Paperwrite. */
+export class PaperwriteSettingTab extends PluginSettingTab {
+	constructor(app: App, private plugin: PaperwritePlugin) {
 		super(app, plugin);
 	}
 
@@ -297,7 +297,7 @@ export class MiPluginSettingTab extends PluginSettingTab {
 			);
 	}
 
-	private async guardar<K extends keyof MiPluginSettings>(clave: K, valor: MiPluginSettings[K]) {
+	private async guardar<K extends keyof PaperwriteSettings>(clave: K, valor: PaperwriteSettings[K]) {
 		this.plugin.settings[clave] = valor;
 		await this.plugin.saveSettings();
 	}

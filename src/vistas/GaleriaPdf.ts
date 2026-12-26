@@ -1,6 +1,6 @@
 import { MarkdownPostProcessorContext, MarkdownRenderChild, Menu, setIcon, TAbstractFile, TFile, TFolder } from "obsidian";
 import { esPdf, unirRuta } from "../archivos";
-import type MiPlugin from "../main";
+import type PaperwritePlugin from "../main";
 import { abrirPdf } from "../pdf/pdfjs";
 
 /** Lenguaje del bloque de código que muestra la galería. */
@@ -70,7 +70,7 @@ function leerOpciones(texto: string, carpetaNota: string): OpcionesGaleria {
 }
 
 /** Procesador del bloque `galeria-pdf`. */
-export function procesarGaleria(plugin: MiPlugin, fuente: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) {
+export function procesarGaleria(plugin: PaperwritePlugin, fuente: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) {
 	ctx.addChild(new GaleriaPdf(plugin, el, fuente, ctx.sourcePath));
 }
 
@@ -84,7 +84,7 @@ class GaleriaPdf extends MarkdownRenderChild {
 	private observador: IntersectionObserver | null = null;
 	private temporizador: number | null = null;
 
-	constructor(private plugin: MiPlugin, el: HTMLElement, fuente: string, rutaNota: string) {
+	constructor(private plugin: PaperwritePlugin, el: HTMLElement, fuente: string, rutaNota: string) {
 		super(el);
 		const nota = plugin.app.vault.getAbstractFileByPath(rutaNota);
 		this.carpetaNota = nota?.parent?.path ?? "";
@@ -241,7 +241,7 @@ const cacheMiniaturas = new Map<string, string>();
 let cola: Promise<unknown> = Promise.resolve();
 
 /** Imagen (data URL) de la primera página. Se guarda en memoria por ruta y fecha. */
-function miniatura(plugin: MiPlugin, archivo: TFile): Promise<string | null> {
+function miniatura(plugin: PaperwritePlugin, archivo: TFile): Promise<string | null> {
 	const clave = `${archivo.path}|${archivo.stat.mtime}`;
 	const guardada = cacheMiniaturas.get(clave);
 	if (guardada) return Promise.resolve(guardada);

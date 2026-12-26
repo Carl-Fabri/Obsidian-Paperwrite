@@ -1,6 +1,6 @@
 import { FileView, Menu, Notice, Scope, TFile, WorkspaceLeaf } from "obsidian";
 import { esExtensionPdf, mensajeError } from "../archivos";
-import type MiPlugin from "../main";
+import type PaperwritePlugin from "../main";
 import { borrarDeTrazo, dibujarTrazo, dibujarUltimoTramo } from "../ink/dibujo";
 import { EnrutadorEntrada } from "../ink/entrada";
 import { HistorialTrazos } from "../ink/historial";
@@ -14,7 +14,7 @@ import { OpcionRueda, RuedaHerramientas } from "./rueda";
 import { CambiosSinGuardarModal, ConfirmarModal } from "./modales";
 import { GestorPaginas, limitar, Pagina, SEPARACION_PAGINAS } from "./paginas";
 
-export const VISTA_EDITOR_PDF = "mi-plugin-editor-pdf";
+export const VISTA_EDITOR_PDF = "paperwrite-editor-pdf";
 
 /** Distancia mínima entre puntos de un trazo, en píxeles de pantalla (evita inflar el archivo). */
 const DISTANCIA_MIN_PX = 0.5;
@@ -62,7 +62,7 @@ export class EditorPdfView extends FileView {
 	private contenedor!: HTMLElement;
 	private paginas!: GestorPaginas;
 
-	constructor(leaf: WorkspaceLeaf, private plugin: MiPlugin) {
+	constructor(leaf: WorkspaceLeaf, private plugin: PaperwritePlugin) {
 		super(leaf);
 		const s = plugin.settings;
 		this.colores = { boligrafo: s.colorBoligrafo, resaltador: s.colorResaltador };

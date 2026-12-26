@@ -14,7 +14,9 @@ export const NOMBRES_FONDO: Record<FondoPagina, string> = {
  * Clave propia que se guarda en cada página con su tipo de hoja, para que al
  * insertar páginas se use el mismo fondo. Los lectores de PDF la ignoran.
  */
-const CLAVE_FONDO = PDFName.of("MiPluginFondo");
+const CLAVE_FONDO = PDFName.of("PaperwriteFondo");
+/** Clave de los PDF creados cuando el plugin se llamaba "Mi Plugin". */
+const CLAVE_FONDO_ANTIGUA = PDFName.of("MiPluginFondo");
 
 /** Un milímetro en puntos PDF. */
 export const MM = 72 / 25.4;
@@ -58,7 +60,7 @@ export function anadirPagina(doc: PDFDocument, ancho: number, alto: number, fond
 
 /** Tipo de hoja guardado en la página, o null si no tiene (portada o PDF de otro programa). */
 function fondoDe(pagina: PDFPage): FondoPagina | null {
-	const valor = pagina.node.get(CLAVE_FONDO);
+	const valor = pagina.node.get(CLAVE_FONDO) ?? pagina.node.get(CLAVE_FONDO_ANTIGUA);
 	if (!(valor instanceof PDFName)) return null;
 	const nombre = valor.decodeText();
 	return nombre in NOMBRES_FONDO ? (nombre as FondoPagina) : null;

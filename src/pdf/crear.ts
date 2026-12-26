@@ -40,7 +40,7 @@ export async function crearPdf(o: OpcionesNuevoPdf): Promise<ArrayBuffer> {
 		await dibujarPortada(doc, doc.addPage([ancho, alto]), o.portada);
 	}
 	for (let i = 0; i < Math.max(1, o.paginas); i++) anadirPagina(doc, ancho, alto, o.fondo);
-	doc.setCreator("Mi Plugin para Obsidian");
+	doc.setCreator("Paperwrite");
 	return aArrayBuffer(await doc.save());
 }
 
