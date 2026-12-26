@@ -1,13 +1,14 @@
-import { LineCapStyle, PDFDocument, rgb, RGB } from "pdf-lib";
+import { LineCapStyle, rgb, RGB } from "pdf-lib";
 import { grosorConPresion, OPACIDAD_RESALTADOR, Trazo } from "../ink/tipos";
 import { Tramo, tramosSuaves } from "../ink/tramos";
+import { cargarEditable } from "./fondos";
 
 /**
  * Dibuja los trazos dentro de las páginas del PDF como gráficos vectoriales y
  * devuelve el PDF nuevo. El resultado se ve igual en cualquier lector de PDF.
  */
 export async function incrustarTrazos(original: ArrayBuffer, trazos: readonly Trazo[]): Promise<Uint8Array> {
-	const doc = await PDFDocument.load(original, { ignoreEncryption: true, updateMetadata: false });
+	const doc = await cargarEditable(original);
 	const paginas = doc.getPages();
 
 	for (const trazo of trazos) {

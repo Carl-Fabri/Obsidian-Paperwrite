@@ -38,6 +38,16 @@ const PASO_CUADRICULA = 5 * MM;
 const MARGEN_SUPERIOR = 25 * MM;
 const MARGEN_IZQUIERDO = 25 * MM;
 
+/**
+ * Abre un PDF para modificarlo. Los PDF protegidos se rechazan: pdf-lib no los
+ * descifra y al guardarlos el contenido quedaría ilegible.
+ */
+export async function cargarEditable(bytes: ArrayBuffer): Promise<PDFDocument> {
+	const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+	if (doc.isEncrypted) throw new Error("el PDF está protegido y no se puede modificar. Quítale la protección y vuelve a intentarlo.");
+	return doc;
+}
+
 /** Añade una página con el fondo indicado en la posición dada (al final si se omite). */
 export function anadirPagina(doc: PDFDocument, ancho: number, alto: number, fondo: FondoPagina, indice?: number): PDFPage {
 	const pagina = indice === undefined ? doc.addPage([ancho, alto]) : doc.insertPage(indice, [ancho, alto]);
@@ -118,7 +128,7 @@ function margenCentrado(largo: number, paso: number): number {
  * `referencia`, con su mismo tamaño y tipo de hoja. Devuelve el PDF nuevo.
  */
 export async function insertarPagina(bytes: ArrayBuffer, referencia: number, indice: number): Promise<ArrayBuffer> {
-	const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+	const doc = await cargarEditable(bytes);
 	const ref = Math.min(Math.max(referencia, 0), doc.getPageCount() - 1);
 	const { width, height } = doc.getPage(ref).getSize();
 	anadirPagina(doc, width, height, fondoCercano(doc, ref), indice);
@@ -127,7 +137,7 @@ export async function insertarPagina(bytes: ArrayBuffer, referencia: number, ind
 
 /** Elimina una página (índice desde 0) y devuelve el PDF nuevo. */
 export async function eliminarPagina(bytes: ArrayBuffer, indice: number): Promise<ArrayBuffer> {
-	const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+	const doc = await cargarEditable(bytes);
 	doc.removePage(indice);
 	return aArrayBuffer(await doc.save());
 }
