@@ -1,5 +1,6 @@
 import { App, Modal, Setting } from "obsidian";
-import { EstiloPortada, esClaro, NOMBRES_ESTILO_PORTADA, OpcionesNuevoPdf } from "../pdf/crear";
+import { esClaro } from "../pdf/color";
+import { EstiloPortada, NOMBRES_ESTILO_PORTADA, OpcionesNuevoPdf } from "../pdf/crear";
 import { unirRuta } from "../archivos";
 import { FondoPagina, NOMBRES_FONDO, TAMANOS_PAGINA, TamanoPagina } from "../pdf/fondos";
 

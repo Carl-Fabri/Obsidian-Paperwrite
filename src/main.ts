@@ -3,7 +3,7 @@ import { asegurarCarpeta, asociarExtensionPdf, esPdf, mensajeError, rutaLibre, V
 import { crearPdf } from "./pdf/crear";
 import { NuevoPdfModal } from "./vistas/NuevoPdfModal";
 import { HerramientaTinta } from "./ink/tipos";
-import { CLAVES_COLOR, DEFAULT_SETTINGS, MAX_PERSONALIZADOS, PaperwriteSettings, PaperwriteSettingTab, TemaEditor } from "./settings";
+import { CLAVES_TINTA, DEFAULT_SETTINGS, MAX_PERSONALIZADOS, PaperwriteSettings, PaperwriteSettingTab, TemaEditor } from "./settings";
 import { EditorPdfView, VISTA_EDITOR_PDF } from "./vistas/EditorPdfView";
 import { BLOQUE_GALERIA, PLANTILLA_GALERIA, procesarGaleria } from "./vistas/GaleriaPdf";
 import { SelectorPdfModal } from "./vistas/modales";
@@ -107,7 +107,7 @@ export default class PaperwritePlugin extends Plugin {
 	nuevoPdf(carpeta?: string, exacta = false) {
 		const base = carpeta ?? this.carpetaPorDefecto();
 		const s = this.settings;
-		const nombreRecursos = s.carpetaRecursos || "resources";
+		const nombreRecursos = this.nombreRecursos;
 		// Si ya es la carpeta de recursos, no tiene sentido otra dentro.
 		const ofrecerRecursos = !exacta && base.split("/").pop() !== nombreRecursos;
 		const recursos = ofrecerRecursos ? { nombre: nombreRecursos, activa: s.usarCarpetaRecursos } : null;
@@ -124,6 +124,11 @@ export default class PaperwritePlugin extends Plugin {
 				new Notice(`No se pudo crear el PDF: ${mensajeError(err)}`);
 			}
 		}).open();
+	}
+
+	/** Nombre de la subcarpeta de recursos. */
+	get nombreRecursos(): string {
+		return this.settings.carpetaRecursos || DEFAULT_SETTINGS.carpetaRecursos;
 	}
 
 	private carpetaPorDefecto(): string {
@@ -194,12 +199,12 @@ export default class PaperwritePlugin extends Plugin {
 
 	/** Colores de la barra para una herramienta: predeterminados y luego personalizados. */
 	coloresDe(tinta: HerramientaTinta): { predeterminados: string[]; personalizados: string[] } {
-		const claves = CLAVES_COLOR[tinta];
+		const claves = CLAVES_TINTA[tinta];
 		return { predeterminados: this.settings[claves.predeterminados], personalizados: this.settings[claves.personalizados] };
 	}
 
 	async agregarColorPersonalizado(tinta: HerramientaTinta, color: string) {
-		const claves = CLAVES_COLOR[tinta];
+		const claves = CLAVES_TINTA[tinta];
 		const normal = color.toLowerCase();
 		const { predeterminados, personalizados } = this.coloresDe(tinta);
 		if (![...predeterminados, ...personalizados].some((c) => c.toLowerCase() === normal)) {
@@ -210,7 +215,7 @@ export default class PaperwritePlugin extends Plugin {
 	}
 
 	async quitarColorPersonalizado(tinta: HerramientaTinta, color: string) {
-		const claves = CLAVES_COLOR[tinta];
+		const claves = CLAVES_TINTA[tinta];
 		this.settings[claves.personalizados] = this.settings[claves.personalizados].filter(
 			(c) => c.toLowerCase() !== color.toLowerCase()
 		);

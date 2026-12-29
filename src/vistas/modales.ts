@@ -23,43 +23,25 @@ export class SelectorPdfModal extends FuzzySuggestModal<TFile> {
 
 export type RespuestaCambios = "guardar" | "descartar";
 
-/**
- * Pregunta qué hacer con los trazos sin guardar al cerrar el editor.
- * Si el usuario cierra el aviso sin elegir, se guarda (para no perder trabajo).
- */
-export class CambiosSinGuardarModal extends Modal {
-	private respuesta: RespuestaCambios = "guardar";
-	private resolver: ((r: RespuestaCambios) => void) | null = null;
+/** Diálogo que se espera con `await`: devuelve la respuesta al cerrarse. */
+abstract class PreguntaModal<T> extends Modal {
+	private resolver: ((r: T) => void) | null = null;
 
-	constructor(app: App, private nombreArchivo: string) {
+	/** `respuesta` es la que se devuelve si se cierra sin elegir. */
+	constructor(app: App, private respuesta: T) {
 		super(app);
 	}
 
-	preguntar(): Promise<RespuestaCambios> {
+	preguntar(): Promise<T> {
 		return new Promise((resolve) => {
 			this.resolver = resolve;
 			this.open();
 		});
 	}
 
-	onOpen() {
-		this.titleEl.setText("Cambios sin guardar");
-		this.contentEl.createEl("p", {
-			text: `"${this.nombreArchivo}" tiene trazos sin guardar. Si cierras este aviso sin elegir, se guardarán.`,
-		});
-		new Setting(this.contentEl)
-			.addButton((b) =>
-				b.setButtonText("Descartar").setWarning().onClick(() => {
-					this.respuesta = "descartar";
-					this.close();
-				})
-			)
-			.addButton((b) =>
-				b.setButtonText("Guardar").setCta().onClick(() => {
-					this.respuesta = "guardar";
-					this.close();
-				})
-			);
+	protected responder(respuesta: T) {
+		this.respuesta = respuesta;
+		this.close();
 	}
 
 	onClose() {
@@ -69,20 +51,30 @@ export class CambiosSinGuardarModal extends Modal {
 	}
 }
 
-/** Confirmación simple con un botón de acción y otro de cancelar. */
-export class ConfirmarModal extends Modal {
-	private aceptado = false;
-	private resolver: ((ok: boolean) => void) | null = null;
-
-	constructor(app: App, private titulo: string, private texto: string, private textoBoton: string) {
-		super(app);
+/**
+ * Pregunta qué hacer con los trazos sin guardar al cerrar el editor.
+ * Si el usuario cierra el aviso sin elegir, se guarda (para no perder trabajo).
+ */
+export class CambiosSinGuardarModal extends PreguntaModal<RespuestaCambios> {
+	constructor(app: App, private nombreArchivo: string) {
+		super(app, "guardar");
 	}
 
-	preguntar(): Promise<boolean> {
-		return new Promise((resolve) => {
-			this.resolver = resolve;
-			this.open();
+	onOpen() {
+		this.titleEl.setText("Cambios sin guardar");
+		this.contentEl.createEl("p", {
+			text: `"${this.nombreArchivo}" tiene trazos sin guardar. Si cierras este aviso sin elegir, se guardarán.`,
 		});
+		new Setting(this.contentEl)
+			.addButton((b) => b.setButtonText("Descartar").setWarning().onClick(() => this.responder("descartar")))
+			.addButton((b) => b.setButtonText("Guardar").setCta().onClick(() => this.responder("guardar")));
+	}
+}
+
+/** Confirmación simple con un botón de acción y otro de cancelar. */
+export class ConfirmarModal extends PreguntaModal<boolean> {
+	constructor(app: App, private titulo: string, private texto: string, private textoBoton: string) {
+		super(app, false);
 	}
 
 	onOpen() {
@@ -90,17 +82,6 @@ export class ConfirmarModal extends Modal {
 		this.contentEl.createEl("p", { text: this.texto });
 		new Setting(this.contentEl)
 			.addButton((b) => b.setButtonText("Cancelar").onClick(() => this.close()))
-			.addButton((b) =>
-				b.setButtonText(this.textoBoton).setWarning().onClick(() => {
-					this.aceptado = true;
-					this.close();
-				})
-			);
-	}
-
-	onClose() {
-		this.contentEl.empty();
-		this.resolver?.(this.aceptado);
-		this.resolver = null;
+			.addButton((b) => b.setButtonText(this.textoBoton).setWarning().onClick(() => this.responder(true)));
 	}
 }

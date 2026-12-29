@@ -119,7 +119,7 @@ class GaleriaPdf extends MarkdownRenderChild {
 
 	/** Carpeta de recursos de la nota ("<carpeta de la nota>/resources"). */
 	private get carpetaRecursos(): string {
-		return unirRuta(this.carpetaNota, this.plugin.settings.carpetaRecursos || "resources");
+		return unirRuta(this.carpetaNota, this.plugin.nombreRecursos);
 	}
 
 	private buscarPdf(): TFile[] {
@@ -192,8 +192,7 @@ class GaleriaPdf extends MarkdownRenderChild {
 		const o = this.opciones;
 		if (o.todo) return "Toda la bóveda";
 		if (o.carpeta !== null) return o.carpeta || "/";
-		const recursos = this.plugin.settings.carpetaRecursos || "resources";
-		return `Junto a la nota y en «${recursos}»`;
+		return `Junto a la nota y en «${this.plugin.nombreRecursos}»`;
 	}
 
 	private tarjeta(padre: HTMLElement, archivo: TFile) {

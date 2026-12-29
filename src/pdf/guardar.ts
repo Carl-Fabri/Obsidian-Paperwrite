@@ -1,6 +1,7 @@
-import { LineCapStyle, rgb, RGB } from "pdf-lib";
+import { LineCapStyle } from "pdf-lib";
 import { grosorConPresion, OPACIDAD_RESALTADOR, Trazo } from "../ink/tipos";
 import { Tramo, tramosSuaves } from "../ink/tramos";
+import { hexARgb } from "./color";
 import { cargarEditable } from "./fondos";
 
 /**
@@ -58,12 +59,3 @@ function coord([x, y]: [number, number]): string {
 function curva(t: Tramo): string {
 	return `Q${coord(t.control)} ${coord(t.hasta)}`;
 }
-
-function hexARgb(hex: string): RGB {
-	const limpio = hex.replace("#", "");
-	const completo = limpio.length === 3 ? limpio.split("").map((c) => c + c).join("") : limpio;
-	const n = parseInt(completo, 16);
-	if (Number.isNaN(n)) return rgb(0, 0, 0);
-	return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
-}
-

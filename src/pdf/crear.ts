@@ -1,4 +1,5 @@
 import { PDFDocument, PDFFont, PDFPage, rgb, RGB, StandardFonts } from "pdf-lib";
+import { esClaro, hexARgb } from "./color";
 import { aArrayBuffer, anadirPagina, FondoPagina, MM, TAMANOS_PAGINA, TamanoPagina } from "./fondos";
 
 /** Estilos de portada. */
@@ -10,7 +11,7 @@ export const NOMBRES_ESTILO_PORTADA: Record<EstiloPortada, string> = {
 	minimal: "Minimalista",
 };
 
-export interface OpcionesPortada {
+interface OpcionesPortada {
 	titulo: string;
 	subtitulo: string;
 	/** Texto de la fecha, o null para no mostrarla. */
@@ -165,22 +166,4 @@ function textoSeguro(fuente: PDFFont, texto: string): string {
 			}
 		})
 		.join("");
-}
-
-function hexARgb(hex: string): RGB {
-	const [r, g, b] = componentes(hex);
-	return rgb(r, g, b);
-}
-
-function componentes(hex: string): [number, number, number] {
-	const limpio = hex.replace("#", "");
-	const completo = limpio.length === 3 ? limpio.split("").map((c) => c + c).join("") : limpio;
-	const n = parseInt(completo, 16) || 0;
-	return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-}
-
-/** true si el color es claro (el texto encima debe ser oscuro). */
-export function esClaro(hex: string): boolean {
-	const [r, g, b] = componentes(hex);
-	return 0.299 * r + 0.587 * g + 0.114 * b > 0.62;
 }

@@ -108,10 +108,10 @@ const COLOR_HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 /** Máximo de colores personalizados por herramienta (al pasarlo se quita el más antiguo). */
 export const MAX_PERSONALIZADOS = 8;
 
-/** Claves de ajustes de color de cada herramienta. */
-export const CLAVES_COLOR = {
-	boligrafo: { predeterminados: "coloresBoligrafo", personalizados: "personalizadosBoligrafo", ultimo: "colorBoligrafo" },
-	resaltador: { predeterminados: "coloresResaltador", personalizados: "personalizadosResaltador", ultimo: "colorResaltador" },
+/** Claves de los ajustes de cada herramienta de tinta. */
+export const CLAVES_TINTA = {
+	boligrafo: { predeterminados: "coloresBoligrafo", personalizados: "personalizadosBoligrafo", ultimo: "colorBoligrafo", grosor: "grosorBoligrafo" },
+	resaltador: { predeterminados: "coloresResaltador", personalizados: "personalizadosResaltador", ultimo: "colorResaltador", grosor: "grosorResaltador" },
 } as const satisfies Record<HerramientaTinta, Record<string, keyof PaperwriteSettings>>;
 
 /** Pestaña de ajustes que aparece en Ajustes → Paperwrite. */
@@ -223,7 +223,7 @@ export class PaperwriteSettingTab extends PluginSettingTab {
 				t
 					.setPlaceholder("resources")
 					.setValue(this.plugin.settings.carpetaRecursos)
-					.onChange(async (v) => this.guardar("carpetaRecursos", v.trim().replace(/[\\/]+/g, "") || "resources"))
+					.onChange(async (v) => this.guardar("carpetaRecursos", v.trim().replace(/[\\/]+/g, "") || DEFAULT_SETTINGS.carpetaRecursos))
 			);
 
 		this.titulo("Guardado");
@@ -268,7 +268,7 @@ export class PaperwriteSettingTab extends PluginSettingTab {
 
 	/** Lista de colores personalizados con botón para quitar cada uno y selector para añadir. */
 	private personalizados(tinta: HerramientaTinta, nombre: string) {
-		const lista = this.plugin.settings[CLAVES_COLOR[tinta].personalizados];
+		const lista = this.plugin.settings[CLAVES_TINTA[tinta].personalizados];
 		const ajuste = new Setting(this.containerEl)
 			.setName(nombre)
 			.setDesc(
