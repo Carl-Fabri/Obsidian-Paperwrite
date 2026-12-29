@@ -1,7 +1,8 @@
 import { FileView, Menu, Notice, Scope, TFile, WorkspaceLeaf } from "obsidian";
 import { esExtensionPdf, mensajeError } from "../archivos";
 import type PaperwritePlugin from "../main";
-import { borrarDeTrazo, dibujarTrazo, dibujarUltimoTramo } from "../ink/dibujo";
+import { GestoBorrado } from "../ink/borrado";
+import { dibujarTrazo, dibujarUltimoTramo } from "../ink/dibujo";
 import { EnrutadorEntrada } from "../ink/entrada";
 import { HistorialTrazos } from "../ink/historial";
 import { SuavizadorTrazo } from "../ink/suavizado";
@@ -9,6 +10,7 @@ import { Herramienta, HerramientaTinta, LIMITES_BORRADOR, LIMITES_GROSOR, PuntoT
 import { aArrayBuffer, eliminarPagina, insertarPagina } from "../pdf/fondos";
 import { incrustarTrazos } from "../pdf/guardar";
 import { abrirPdf, DocumentoPdf } from "../pdf/pdfjs";
+import { CLAVES_TINTA } from "../settings";
 import { BarraHerramientas } from "./barra";
 import { OpcionRueda, RuedaHerramientas } from "./rueda";
 import { CambiosSinGuardarModal, ConfirmarModal } from "./modales";
@@ -50,12 +52,7 @@ export class EditorPdfView extends FileView {
 	private trazoActual: Trazo | null = null;
 	private paginaTrazo: Pagina | null = null;
 	private suavizador: SuavizadorTrazo | null = null;
-	/**
-	 * Mientras se borra: trazos originales afectados (ocultos hasta soltar) y
-	 * los trozos que quedan de ellos. Al soltar se guarda como un solo cambio.
-	 */
-	private quitadosGesto = new Map<number, Trazo>();
-	private trozosGesto: Trazo[] = [];
+	private borrado = new GestoBorrado(this.historial);
 	private cursorBorrador!: HTMLElement;
 
 	private barra!: BarraHerramientas;
@@ -251,8 +248,7 @@ export class EditorPdfView extends FileView {
 	private async cerrarDocumento(mantenerTrazos = false) {
 		this.paginas?.vaciar();
 		this.trazoActual = null;
-		this.quitadosGesto.clear();
-		this.trozosGesto = [];
+		this.borrado.cancelar();
 		if (!mantenerTrazos) this.historial.limpiar();
 		const doc = this.doc;
 		this.doc = null;
@@ -345,10 +341,7 @@ export class EditorPdfView extends FileView {
 		const ctx = this.paginas.contextoTinta(p, true);
 		if (!ctx) return;
 		const proy = this.paginas.proyeccion(p);
-		for (const t of this.historial.dePagina(p.indice)) {
-			if (!this.quitadosGesto.has(t.id)) dibujarTrazo(ctx, t, proy);
-		}
-		for (const t of this.trozosGesto) if (t.pagina === p.indice) dibujarTrazo(ctx, t, proy);
+		for (const t of this.borrado.visibles(p.indice)) dibujarTrazo(ctx, t, proy);
 		if (this.trazoActual?.pagina === p.indice) dibujarTrazo(ctx, this.trazoActual, proy);
 	}
 
@@ -434,11 +427,7 @@ export class EditorPdfView extends FileView {
 		if (t && p && !cancelado) this.anadirPunto(t, this.punto(p, e));
 
 		if (t && (!cancelado || t.puntos.length > 1)) this.historial.agregar(t);
-		if (this.quitadosGesto.size > 0) {
-			this.historial.reemplazar([...this.quitadosGesto.values()], this.trozosGesto);
-			this.quitadosGesto.clear();
-			this.trozosGesto = [];
-		}
+		this.borrado.terminar();
 		if (p) this.dibujarTinta(p);
 		this.actualizarBarra();
 	}
@@ -447,29 +436,7 @@ export class EditorPdfView extends FileView {
 		const { x, y } = this.punto(p, e);
 		const { radioBorrador, modoBorrador } = this.plugin.settings;
 		const radio = radioBorrador / this.paginas.escala;
-		const nuevoId = () => this.historial.nuevoId();
-		let cambio = false;
-
-		// Trazos guardados en el historial que este gesto aún no ha tocado.
-		for (const t of this.historial.dePagina(p.indice)) {
-			if (this.quitadosGesto.has(t.id)) continue;
-			const resto = borrarDeTrazo(t, x, y, radio, modoBorrador, nuevoId);
-			if (!resto) continue;
-			this.quitadosGesto.set(t.id, t);
-			this.trozosGesto.push(...resto);
-			cambio = true;
-		}
-
-		// Trozos que quedaron de pasadas anteriores del mismo gesto.
-		const trozos: Trazo[] = [];
-		for (const t of this.trozosGesto) {
-			const resto = t.pagina === p.indice ? borrarDeTrazo(t, x, y, radio, modoBorrador, nuevoId) : null;
-			if (resto) cambio = true;
-			trozos.push(...(resto ?? [t]));
-		}
-		this.trozosGesto = trozos;
-
-		if (cambio) this.dibujarTinta(p);
+		if (this.borrado.borrar(p.indice, x, y, radio, modoBorrador)) this.dibujarTinta(p);
 	}
 
 	// ── Círculo guía del borrador ─────────────────────────────────────────────
@@ -539,7 +506,7 @@ export class EditorPdfView extends FileView {
 	private elegirColor(color: string) {
 		if (this.herramienta === "borrador") return;
 		this.colores[this.herramienta] = color;
-		this.plugin.settings[this.herramienta === "boligrafo" ? "colorBoligrafo" : "colorResaltador"] = color;
+		this.plugin.settings[CLAVES_TINTA[this.herramienta].ultimo] = color;
 		this.plugin.guardarAjustesPronto();
 		this.actualizarBarra();
 	}
@@ -554,8 +521,7 @@ export class EditorPdfView extends FileView {
 			s.radioBorrador = valor;
 		} else {
 			this.grosores[this.herramienta] = valor;
-			if (this.herramienta === "boligrafo") s.grosorBoligrafo = valor;
-			else s.grosorResaltador = valor;
+			s[CLAVES_TINTA[this.herramienta].grosor] = valor;
 		}
 		this.plugin.guardarAjustesPronto();
 		this.actualizarBarra();
@@ -610,25 +576,14 @@ export class EditorPdfView extends FileView {
 	 * que eligió al crear el PDF. Se escribe en el archivo al guardar.
 	 */
 	async insertarPagina(donde: "antes" | "despues") {
-		if (!this.bytes || this.guardando) return;
-		try {
-			const actual = this.paginaActual - 1;
-			const indice = donde === "antes" ? actual : actual + 1;
-			const nuevos = await insertarPagina(this.bytes, actual, indice);
-			this.historial.desplazarPaginas(indice, 1);
-			this.paginasModificadas = true;
-			await this.cargarBytes(nuevos, true, true);
-			this.irAPagina(indice + 1);
-		} catch (err) {
-			console.error(err);
-			new Notice(`No se pudo insertar la página: ${mensajeError(err)}`);
-		}
+		const actual = this.paginaActual - 1;
+		const indice = donde === "antes" ? actual : actual + 1;
+		await this.cambiarPaginas("insertar", indice, (bytes) => insertarPagina(bytes, actual, indice));
 	}
 
 	private async eliminarPaginaActual() {
 		if (!this.bytes || this.guardando) return;
-		const total = this.paginas.paginas.length;
-		if (total <= 1) {
+		if (this.paginas.paginas.length <= 1) {
 			new Notice("El PDF tiene una sola página: no se puede eliminar.");
 			return;
 		}
@@ -639,16 +594,23 @@ export class EditorPdfView extends FileView {
 			`Se eliminará la página ${indice + 1} con lo que tenga escrito. El archivo no cambia hasta que guardes. No se puede deshacer con Deshacer.`,
 			"Eliminar"
 		).preguntar();
-		if (!confirmado || !this.bytes) return;
+		if (confirmado) await this.cambiarPaginas("eliminar", indice, (bytes) => eliminarPagina(bytes, indice));
+	}
+
+	/** Aplica un cambio de páginas al PDF en memoria, mueve los trazos y muestra la página `indice`. */
+	private async cambiarPaginas(tipo: "insertar" | "eliminar", indice: number, cambiar: (bytes: ArrayBuffer) => Promise<ArrayBuffer>) {
+		if (!this.bytes || this.guardando) return;
 		try {
-			const nuevos = await eliminarPagina(this.bytes, indice);
-			this.historial.eliminarPagina(indice);
+			const nuevos = await cambiar(this.bytes);
+			if (tipo === "insertar") this.historial.desplazarPaginas(indice, 1);
+			else this.historial.eliminarPagina(indice);
 			this.paginasModificadas = true;
 			await this.cargarBytes(nuevos, true, true);
-			this.irAPagina(Math.min(indice + 1, total - 1));
+			// Si se eliminó la última, irAPagina se queda en la nueva última.
+			this.irAPagina(indice + 1);
 		} catch (err) {
 			console.error(err);
-			new Notice(`No se pudo eliminar la página: ${mensajeError(err)}`);
+			new Notice(`No se pudo ${tipo} la página: ${mensajeError(err)}`);
 		}
 	}
 
