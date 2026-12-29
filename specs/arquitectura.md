@@ -17,35 +17,32 @@
 
 Estas opciones se confirman en el `plan.md` de cada función.
 
-## Módulos (objetivo)
+## Módulos
 ```
 src/
-├── main.ts              # Registro del plugin: vistas, comandos, ajustes
-├── settings.ts          # Ajustes y pestaña de configuración
-├── pdf/                 # Leer, crear y guardar PDF (pdf-lib / pdf.js)
-├── views/               # Vista de documento PDF (ItemView/FileView)
-├── ink/                 # Captura de lápiz, trazos, herramientas, deshacer
-└── utils/               # Utilidades compartidas
-```
-Estado actual (spec 004):
-```
-src/
-├── main.ts                  # Registro de la vista, comandos, menú contextual
-├── settings.ts              # Ajustes (tema, lápiz, rechazo de palma, guardado)
+├── main.ts                  # Vista, comandos, menús, tema y copias de seguridad
+├── settings.ts              # Ajustes y pestaña de configuración
 ├── archivos.ts              # Rutas, carpetas, esPdf y asociación de .pdf al editor
 ├── ink/
-│   ├── tipos.ts             # Trazo, PuntoTrazo, Herramienta
-│   ├── entrada.ts           # Pointer Events + rechazo de palma + gestos de dedos
-│   ├── dibujo.ts            # Pintar trazos en canvas y detectar trazos para borrar
-│   └── historial.ts         # Trazos en memoria + deshacer/rehacer
+│   ├── tipos.ts             # Trazo, PuntoTrazo, herramientas y límites de tamaño
+│   ├── entrada.ts           # Pointer Events, rechazo de palma, gestos y botón del lápiz
+│   ├── suavizado.ts         # Filtro 1 € para quitar el temblor
+│   ├── tramos.ts            # Convierte los puntos de un trazo en curvas
+│   ├── dibujo.ts            # Pintar trazos en canvas y recortarlos con el borrador
+│   ├── borrado.ts           # Pasada del borrador como un solo cambio
+│   └── historial.ts         # Trazos en memoria, deshacer y rehacer
 ├── pdf/
 │   ├── pdfjs.ts             # Tipos mínimos y apertura con loadPdfJs()
-│   └── guardar.ts           # Incrustar trazos en el PDF con pdf-lib
+│   ├── crear.ts             # PDF nuevo con portada
+│   ├── fondos.ts            # Tipos de hoja, insertar y eliminar páginas
+│   ├── guardar.ts           # Incrustar trazos en el PDF con pdf-lib
+│   └── color.ts             # Colores hexadecimales para pdf-lib
 └── vistas/
-    ├── EditorPdfView.ts     # FileView propia: herramientas, trazos, zoom, navegación, tema
-    ├── paginas.ts           # Gestor de páginas: tamaños, renderizado perezoso, coordenadas
+    ├── EditorPdfView.ts     # Editor: herramientas, trazos, zoom, navegación, tema
+    ├── paginas.ts           # Tamaños, renderizado perezoso y coordenadas
     ├── barra.ts             # Barra de herramientas táctil
-    ├── modales.ts           # Selector de PDF, aviso de cambios sin guardar, confirmar
+    ├── rueda.ts             # Rueda de herramientas del botón del lápiz
+    ├── modales.ts           # Selector de PDF y diálogos de pregunta
     ├── NuevoPdfModal.ts     # Diálogo "Nuevo PDF a mano"
     └── GaleriaPdf.ts        # Bloque `galeria-pdf` con miniaturas
 ```
